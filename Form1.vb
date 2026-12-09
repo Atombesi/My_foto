@@ -4,6 +4,8 @@ Imports System.IO
 Imports System.Threading
 Imports System.Threading.Tasks
 Public Class Form1
+    Private Miniature As New List(Of MiniaturaCatalogo)
+    Private MiniatureCaricate As Boolean
     Private RigaCorrente As DataRow
     Private InModifica As Boolean
     Private CaricamentoFoto As CancellationTokenSource
@@ -140,6 +142,18 @@ Public Class Form1
 
         RigaCorrente = Riga
         ImpostaModifica(False)
+        Miniature.Clear()
+        MiniatureCaricate = False
+        If Riga IsNot Nothing Then
+            Try
+                Miniature = CaricaMiniature(Convert.ToInt64(Riga("ID")), Riga("PICTURES").ToString())
+                MiniatureCaricate = True
+            Catch ex As Exception
+                MessageBox.Show(ex.Message)
+            End Try
+        End If
+        MostraMiniature()
+        BtnEdit.Enabled = MiniatureCaricate
 
         If Riga Is Nothing Then
             LblFolder.Text = ""
@@ -265,6 +279,10 @@ Public Class Form1
     Private Sub ApriFotoOriginale(sender As Object, e As EventArgs)
         Dim Foto As PictureBox = DirectCast(sender, PictureBox)
         Dim NomeFile As String = CStr(Foto.Tag)
+        If InModifica Then
+            AggiungiMiniatura(NomeFile)
+            Return
+        End If
 
         Try
             If Not File.Exists(NomeFile) Then
@@ -286,6 +304,101 @@ Public Class Form1
         End Try
     End Sub
 
+    Private Sub AggiungiMiniatura(NomeFile As String)
+        Dim Nome As String = Path.GetFileName(NomeFile)
+        If Miniature.Exists(Function(M) String.Equals(M.Nome, Nome, StringComparison.OrdinalIgnoreCase)) Then
+            MessageBox.Show("Fotografia già presente.")
+            Return
+        End If
+        If Gbl_MaxPictures > 0 AndAlso Miniature.Count >= Gbl_MaxPictures Then
+            MessageBox.Show("Numero massimo di immagini raggiunto.")
+            Return
+        End If
+        If MessageBox.Show("Aggiungere questa fotografia alle immagini rappresentative?", "Conferma", MessageBoxButtons.YesNo, MessageBoxIcon.Question) <> DialogResult.Yes Then Return
+        Try
+            Dim Dati As Byte()
+            Using Flusso As New FileStream(NomeFile, FileMode.Open, FileAccess.Read, FileShare.Read)
+                Using Originale As Image = Image.FromStream(Flusso)
+                    Dim Scala As Double = Math.Min(1.0, Gbl_PictureSize / CDbl(Math.Max(Originale.Width, Originale.Height)))
+                    Using Miniatura As New Bitmap(Math.Max(1, CInt(Originale.Width * Scala)), Math.Max(1, CInt(Originale.Height * Scala)))
+                        Using G As Graphics = Graphics.FromImage(Miniatura)
+                            G.Clear(Color.White)
+                            G.InterpolationMode = Drawing2D.InterpolationMode.HighQualityBicubic
+                            G.DrawImage(Originale, 0, 0, Miniatura.Width, Miniatura.Height)
+                        End Using
+                        Dim Codec As Imaging.ImageCodecInfo = Array.Find(Imaging.ImageCodecInfo.GetImageEncoders(), Function(C) C.MimeType = "image/jpeg")
+                        Using Parametri As New Imaging.EncoderParameters(1)
+                            Parametri.Param(0) = New Imaging.EncoderParameter(Imaging.Encoder.Quality, CLng(Gbl_PictureQuality))
+                            Using Memoria As New MemoryStream()
+                                Miniatura.Save(Memoria, Codec, Parametri)
+                                Dati = Memoria.ToArray()
+                            End Using
+                        End Using
+                    End Using
+                End Using
+            End Using
+            Miniature.Add(New MiniaturaCatalogo With {.Nome = Nome, .Dati = Dati})
+            MostraMiniature()
+        Catch ex As Exception
+            MessageBox.Show("Impossibile creare la miniatura: " & ex.Message)
+        End Try
+    End Sub
+
+    Private Sub SvuotaMiniature()
+        While FlpMiniature.Controls.Count > 0
+            Dim Foto As PictureBox = DirectCast(FlpMiniature.Controls(0), PictureBox)
+            FlpMiniature.Controls.Remove(Foto)
+            If Foto.Image IsNot Nothing Then Foto.Image.Dispose()
+            If Foto.ContextMenuStrip IsNot Nothing Then Foto.ContextMenuStrip.Dispose()
+            Foto.Dispose()
+        End While
+    End Sub
+
+    Private Sub MostraMiniature()
+        SvuotaMiniature()
+        LblMiniature.Text = "Immagini rappresentative: " & Miniature.Count.ToString()
+        If Gbl_MaxPictures > 0 Then LblMiniature.Text &= " / " & Gbl_MaxPictures.ToString()
+        For Each M As MiniaturaCatalogo In Miniature
+            Dim Foto As New PictureBox With {.Size = New Size(100, 100), .SizeMode = PictureBoxSizeMode.Zoom, .BorderStyle = BorderStyle.FixedSingle, .Tag = M}
+            Try
+                Using Memoria As New MemoryStream(M.Dati)
+                    Using Img As Image = Image.FromStream(Memoria)
+                        Foto.Image = New Bitmap(Img)
+                    End Using
+                End Using
+            Catch
+                Foto.BackColor = Color.Gainsboro
+            End Try
+            AddHandler Foto.DoubleClick, AddressOf RimuoviMiniatura
+            Dim Menu As New ContextMenuStrip()
+            Dim Prima = Menu.Items.Add("Sposta a sinistra")
+            Dim Dopo = Menu.Items.Add("Sposta a destra")
+            AddHandler Menu.Opening, Sub(sender, e) e.Cancel = Not InModifica
+            AddHandler Prima.Click, Sub(sender, e) SpostaMiniatura(M, -1)
+            AddHandler Dopo.Click, Sub(sender, e) SpostaMiniatura(M, 1)
+            Foto.ContextMenuStrip = Menu
+            FlpMiniature.Controls.Add(Foto)
+        Next
+    End Sub
+
+    Private Sub RimuoviMiniatura(sender As Object, e As EventArgs)
+        If Not InModifica Then Return
+        Dim M As MiniaturaCatalogo = DirectCast(DirectCast(sender, PictureBox).Tag, MiniaturaCatalogo)
+        If MessageBox.Show("Rimuovere questa immagine rappresentativa?", "Conferma", MessageBoxButtons.YesNo, MessageBoxIcon.Question) <> DialogResult.Yes Then Return
+        Miniature.Remove(M)
+        MostraMiniature()
+    End Sub
+
+    Private Sub SpostaMiniatura(M As MiniaturaCatalogo, Direzione As Integer)
+        If Not InModifica Then Return
+        Dim Indice As Integer = Miniature.IndexOf(M)
+        Dim Destinazione As Integer = Indice + Direzione
+        If Indice < 0 OrElse Destinazione < 0 OrElse Destinazione >= Miniature.Count Then Return
+        Miniature.RemoveAt(Indice)
+        Miniature.Insert(Destinazione, M)
+        MostraMiniature()
+    End Sub
+
     Private Sub ImpostaModifica(Attiva As Boolean)
         InModifica = Attiva
         PnlDettaglio.BackColor = If(Attiva, Color.LightYellow, Color.White)
@@ -296,13 +409,14 @@ Public Class Form1
         BtnEdit.Enabled = Not Attiva AndAlso RigaCorrente IsNot Nothing
         BtnSalva.Enabled = Attiva
         BtnAnnulla.Enabled = Attiva
-        BtnAggiungiImmagine.Enabled = False
+        BtnAggiungiImmagine.Visible = False
+        FlpMiniature.Height = 158
         PnlElenco.Enabled = Not Attiva
         PnlFiltri.Enabled = Not Attiva
     End Sub
 
     Private Sub BtnEdit_Click(sender As Object, e As EventArgs) Handles BtnEdit.Click
-        If RigaCorrente Is Nothing Then Return
+        If RigaCorrente Is Nothing OrElse Not MiniatureCaricate Then Return
         ImpostaModifica(True)
         TxtTitolo.Focus()
     End Sub
@@ -323,7 +437,7 @@ Public Class Form1
 
         Dim Riga As DataRow = RigaCorrente
         Try
-            SalvaCartella(Convert.ToInt64(Riga("ID")), Titolo, TxtTag.Text, TxtNote.Text, ChkCatalogato.Checked)
+            Riga("PICTURES") = SalvaCartella(Convert.ToInt64(Riga("ID")), Titolo, TxtTag.Text, TxtNote.Text, ChkCatalogato.Checked, Miniature)
         Catch ex As Exception
             MessageBox.Show(ex.Message)
             Return
@@ -365,6 +479,7 @@ Public Class Form1
         If Not e.Cancel Then
             If CaricamentoFoto IsNot Nothing Then CaricamentoFoto.Cancel()
             SvuotaFotoOriginali()
+            SvuotaMiniature()
         End If
     End Sub
 
