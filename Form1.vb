@@ -288,6 +288,7 @@ Public Class Form1
 
     Private Sub ImpostaModifica(Attiva As Boolean)
         InModifica = Attiva
+        PnlDettaglio.BackColor = If(Attiva, Color.LightYellow, Color.White)
         TxtTitolo.ReadOnly = Not Attiva
         TxtTag.ReadOnly = Not Attiva
         TxtNote.ReadOnly = Not Attiva
