@@ -51,219 +51,19 @@ Partial Class Form1
         BtnApriFolder = New Button()
         BtnSalva = New Button()
         PnlStato = New Panel()
-        ColAnno = New DataGridViewTextBoxColumn()
-        ColTitolo = New DataGridViewTextBoxColumn()
-        ColFoto = New DataGridViewTextBoxColumn()
-        ColCatalogato = New DataGridViewTextBoxColumn()
         StatoCartelle = New Label()
         StatoFoto = New Label()
         StatoCatalogate = New Label()
-        PnlElenco.SuspendLayout()
-        CType(DgvCartelle, System.ComponentModel.ISupportInitialize).BeginInit()
         PnlFiltri.SuspendLayout()
+        PnlElenco.SuspendLayout()
+        CType(DgvCartelle, ComponentModel.ISupportInitialize).BeginInit()
         PnlDettaglio.SuspendLayout()
         PnlStato.SuspendLayout()
         SuspendLayout()
+        ' 
         ' PnlFiltri
-        PnlFiltri.Name = "PnlFiltri"
-        PnlFiltri.Location = New Point(12, 12)
-        PnlFiltri.Size = New Size(1376, 82)
-        PnlFiltri.BackColor = Color.FromArgb(230, 235, 241)
-        ' LblAnno
-        LblAnno.Name = "LblAnno"
-        LblAnno.Location = New Point(16, 12)
-        LblAnno.Size = New Size(100, 20)
-        LblAnno.Text = "Anno"
-        ' CmbAnno
-        CmbAnno.Name = "CmbAnno"
-        CmbAnno.Location = New Point(16, 36)
-        CmbAnno.Size = New Size(100, 28)
-        CmbAnno.DropDownStyle = ComboBoxStyle.DropDownList
-        CmbAnno.Items.AddRange(New Object() {"Tutti"})
-        ' LblRicerca
-        LblRicerca.Name = "LblRicerca"
-        LblRicerca.Location = New Point(132, 12)
-        LblRicerca.Size = New Size(340, 20)
-        LblRicerca.Text = "Ricerca titolo, tag, note"
-        ' TxtRicerca
-        TxtRicerca.Name = "TxtRicerca"
-        TxtRicerca.Location = New Point(132, 36)
-        TxtRicerca.Size = New Size(340, 28)
-        ' LblOrigine
-        LblOrigine.Name = "LblOrigine"
-        LblOrigine.Location = New Point(488, 12)
-        LblOrigine.Size = New Size(140, 20)
-        LblOrigine.Text = "Origine"
-        ' CmbOrigine
-        CmbOrigine.Name = "CmbOrigine"
-        CmbOrigine.Location = New Point(488, 36)
-        CmbOrigine.Size = New Size(140, 28)
-        CmbOrigine.DropDownStyle = ComboBoxStyle.DropDownList
-        CmbOrigine.Items.AddRange(New Object() {"Tutte", "Archivio", "Cell"})
-        ' LblCatalogazione
-        LblCatalogazione.Name = "LblCatalogazione"
-        LblCatalogazione.Location = New Point(644, 12)
-        LblCatalogazione.Size = New Size(150, 20)
-        LblCatalogazione.Text = "Catalogazione"
-        ' CmbCatalogazione
-        CmbCatalogazione.Name = "CmbCatalogazione"
-        CmbCatalogazione.Location = New Point(644, 36)
-        CmbCatalogazione.Size = New Size(150, 28)
-        CmbCatalogazione.DropDownStyle = ComboBoxStyle.DropDownList
-        CmbCatalogazione.Items.AddRange(New Object() {"Tutte", "Catalogate", "Da catalogare"})
-        ' BtnCerca
-        BtnCerca.Name = "BtnCerca"
-        BtnCerca.Location = New Point(810, 33)
-        BtnCerca.Size = New Size(100, 34)
-        BtnCerca.Text = "Cerca"
-        BtnCerca.UseVisualStyleBackColor = True
-        ' Button1
-        Button1.Name = "Button1"
-        Button1.Location = New Point(926, 33)
-        Button1.Size = New Size(160, 34)
-        Button1.Text = "Scansiona archivio"
-        Button1.UseVisualStyleBackColor = True
-        ' PnlElenco
-        PnlElenco.Name = "PnlElenco"
-        PnlElenco.Location = New Point(12, 104)
-        PnlElenco.Size = New Size(790, 696)
-        PnlElenco.BorderStyle = BorderStyle.FixedSingle
-        ' DgvCartelle
-        DgvCartelle.Name = "DgvCartelle"
-        DgvCartelle.Location = New Point(4, 4)
-        DgvCartelle.Size = New Size(780, 686)
-        DgvCartelle.BackgroundColor = Color.White
-        DgvCartelle.AllowUserToAddRows = False
-        DgvCartelle.AllowUserToDeleteRows = False
-        DgvCartelle.ReadOnly = True
-        DgvCartelle.MultiSelect = False
-        DgvCartelle.RowHeadersVisible = False
-        DgvCartelle.SelectionMode = DataGridViewSelectionMode.FullRowSelect
-        DgvCartelle.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill
-        DgvCartelle.AutoGenerateColumns = False
-        ' PnlDettaglio
-        PnlDettaglio.Name = "PnlDettaglio"
-        PnlDettaglio.Location = New Point(812, 104)
-        PnlDettaglio.Size = New Size(576, 696)
-        PnlDettaglio.BorderStyle = BorderStyle.FixedSingle
-        PnlDettaglio.AutoScroll = True
-        PnlDettaglio.BackColor = Color.White
-        ' LblDettaglio
-        LblDettaglio.Name = "LblDettaglio"
-        LblDettaglio.Location = New Point(16, 16)
-        LblDettaglio.Size = New Size(360, 20)
-        LblDettaglio.Text = "Dettaglio cartella"
-        LblDettaglio.Font = New Font("Segoe UI", 14F, FontStyle.Bold)
-        LblDettaglio.Height = 30
-        ' LblFolder
-        LblFolder.Name = "LblFolder"
-        LblFolder.Location = New Point(16, 56)
-        LblFolder.Size = New Size(400, 20)
-        LblFolder.Text = "Percorso cartella"
-        ' LblTitolo
-        LblTitolo.Name = "LblTitolo"
-        LblTitolo.Location = New Point(16, 90)
-        LblTitolo.Size = New Size(300, 20)
-        LblTitolo.Text = "Titolo"
-        ' TxtTitolo
-        TxtTitolo.Name = "TxtTitolo"
-        TxtTitolo.Location = New Point(16, 114)
-        TxtTitolo.Size = New Size(540, 28)
-        TxtTitolo.Anchor = AnchorStyles.Top Or AnchorStyles.Left
-        ' LblTag
-        LblTag.Name = "LblTag"
-        LblTag.Location = New Point(16, 158)
-        LblTag.Size = New Size(300, 20)
-        LblTag.Text = "Tag"
-        ' TxtTag
-        TxtTag.Name = "TxtTag"
-        TxtTag.Location = New Point(16, 182)
-        TxtTag.Size = New Size(540, 28)
-        TxtTag.Anchor = AnchorStyles.Top Or AnchorStyles.Left
-        ' LblNote
-        LblNote.Name = "LblNote"
-        LblNote.Location = New Point(16, 226)
-        LblNote.Size = New Size(300, 20)
-        LblNote.Text = "Note"
-        ' TxtNote
-        TxtNote.Name = "TxtNote"
-        TxtNote.Location = New Point(16, 250)
-        TxtNote.Size = New Size(540, 110)
-        TxtNote.Anchor = AnchorStyles.Top Or AnchorStyles.Left
-        TxtNote.Multiline = True
-        TxtNote.ScrollBars = ScrollBars.Vertical
-        ' LblMiniature
-        LblMiniature.Name = "LblMiniature"
-        LblMiniature.Location = New Point(16, 378)
-        LblMiniature.Size = New Size(350, 20)
-        LblMiniature.Text = "Immagini rappresentative"
-        ' FlpMiniature
-        FlpMiniature.Name = "FlpMiniature"
-        FlpMiniature.Location = New Point(16, 404)
-        FlpMiniature.Size = New Size(540, 120)
-        FlpMiniature.Anchor = AnchorStyles.Top Or AnchorStyles.Left
-        FlpMiniature.AutoScroll = True
-        FlpMiniature.BorderStyle = BorderStyle.FixedSingle
-        ' BtnAggiungiImmagine
-        BtnAggiungiImmagine.Name = "BtnAggiungiImmagine"
-        BtnAggiungiImmagine.Location = New Point(16, 536)
-        BtnAggiungiImmagine.Size = New Size(120, 34)
-        BtnAggiungiImmagine.Text = "+ Immagine"
-        BtnAggiungiImmagine.UseVisualStyleBackColor = True
-        ' ChkCatalogato
-        ChkCatalogato.Name = "ChkCatalogato"
-        ChkCatalogato.Location = New Point(16, 594)
-        ChkCatalogato.Size = New Size(150, 28)
-        ChkCatalogato.Text = "Catalogato"
-        ' BtnApriFolder
-        BtnApriFolder.Name = "BtnApriFolder"
-        BtnApriFolder.Location = New Point(176, 590)
-        BtnApriFolder.Size = New Size(120, 34)
-        BtnApriFolder.Text = "Apri folder"
-        BtnApriFolder.UseVisualStyleBackColor = True
-        ' BtnSalva
-        BtnSalva.Name = "BtnSalva"
-        BtnSalva.Location = New Point(310, 590)
-        BtnSalva.Size = New Size(100, 34)
-        BtnSalva.Text = "Salva"
-        BtnSalva.UseVisualStyleBackColor = True
-        ' PnlStato
-        PnlStato.Name = "PnlStato"
-        PnlStato.Location = New Point(12, 810)
-        PnlStato.Size = New Size(1376, 28)
-        PnlStato.BackColor = Color.FromArgb(230, 235, 241)
-        ColAnno.Name = "ColAnno"
-        ColAnno.HeaderText = "Anno"
-        ColAnno.DataPropertyName = "ANNO"
-        ColAnno.FillWeight = 15F
-        ColTitolo.Name = "ColTitolo"
-        ColTitolo.HeaderText = "Titolo"
-        ColTitolo.DataPropertyName = "TITOLO"
-        ColTitolo.FillWeight = 60F
-        ColFoto.Name = "ColFoto"
-        ColFoto.HeaderText = "Foto"
-        ColFoto.DataPropertyName = "TOT_FOTO"
-        ColFoto.FillWeight = 15F
-        ColCatalogato.Name = "ColCatalogato"
-        ColCatalogato.HeaderText = "Cat."
-        ColCatalogato.DataPropertyName = "CATALOGATO"
-        ColCatalogato.FillWeight = 10F
-        DgvCartelle.Columns.AddRange(New DataGridViewColumn() {ColAnno, ColTitolo, ColFoto, ColCatalogato})
-        StatoCartelle.Name = "StatoCartelle"
-        StatoCartelle.Location = New Point(8, 5)
-        StatoCartelle.Size = New Size(165, 20)
-        StatoCartelle.Text = "Cartelle: 0"
-        StatoFoto.Name = "StatoFoto"
-        StatoFoto.Location = New Point(180, 5)
-        StatoFoto.Size = New Size(165, 20)
-        StatoFoto.Text = "Foto: 0"
-        StatoCatalogate.Name = "StatoCatalogate"
-        StatoCatalogate.Location = New Point(352, 5)
-        StatoCatalogate.Size = New Size(165, 20)
-        StatoCatalogate.Text = "Catalogate: 0"
-        PnlStato.Controls.Add(StatoCartelle)
-        PnlStato.Controls.Add(StatoFoto)
-        PnlStato.Controls.Add(StatoCatalogate)
+        ' 
+        PnlFiltri.BackColor = Color.FromArgb(CByte(230), CByte(235), CByte(241))
         PnlFiltri.Controls.Add(LblAnno)
         PnlFiltri.Controls.Add(CmbAnno)
         PnlFiltri.Controls.Add(LblRicerca)
@@ -274,7 +74,124 @@ Partial Class Form1
         PnlFiltri.Controls.Add(CmbCatalogazione)
         PnlFiltri.Controls.Add(BtnCerca)
         PnlFiltri.Controls.Add(Button1)
+        PnlFiltri.Location = New Point(12, 12)
+        PnlFiltri.Name = "PnlFiltri"
+        PnlFiltri.Size = New Size(1197, 82)
+        PnlFiltri.TabIndex = 2
+        ' 
+        ' LblAnno
+        ' 
+        LblAnno.Location = New Point(16, 12)
+        LblAnno.Name = "LblAnno"
+        LblAnno.Size = New Size(100, 20)
+        LblAnno.TabIndex = 0
+        LblAnno.Text = "Anno"
+        ' 
+        ' CmbAnno
+        ' 
+        CmbAnno.DropDownStyle = ComboBoxStyle.DropDownList
+        CmbAnno.Items.AddRange(New Object() {"Tutti"})
+        CmbAnno.Location = New Point(16, 36)
+        CmbAnno.Name = "CmbAnno"
+        CmbAnno.Size = New Size(100, 23)
+        CmbAnno.TabIndex = 1
+        ' 
+        ' LblRicerca
+        ' 
+        LblRicerca.Location = New Point(132, 12)
+        LblRicerca.Name = "LblRicerca"
+        LblRicerca.Size = New Size(340, 20)
+        LblRicerca.TabIndex = 2
+        LblRicerca.Text = "Ricerca titolo, tag, note"
+        ' 
+        ' TxtRicerca
+        ' 
+        TxtRicerca.Location = New Point(132, 36)
+        TxtRicerca.Name = "TxtRicerca"
+        TxtRicerca.Size = New Size(340, 23)
+        TxtRicerca.TabIndex = 3
+        ' 
+        ' LblOrigine
+        ' 
+        LblOrigine.Location = New Point(488, 12)
+        LblOrigine.Name = "LblOrigine"
+        LblOrigine.Size = New Size(140, 20)
+        LblOrigine.TabIndex = 4
+        LblOrigine.Text = "Origine"
+        ' 
+        ' CmbOrigine
+        ' 
+        CmbOrigine.DropDownStyle = ComboBoxStyle.DropDownList
+        CmbOrigine.Items.AddRange(New Object() {"Tutte", "Archivio", "Cell"})
+        CmbOrigine.Location = New Point(488, 36)
+        CmbOrigine.Name = "CmbOrigine"
+        CmbOrigine.Size = New Size(140, 23)
+        CmbOrigine.TabIndex = 5
+        ' 
+        ' LblCatalogazione
+        ' 
+        LblCatalogazione.Location = New Point(644, 12)
+        LblCatalogazione.Name = "LblCatalogazione"
+        LblCatalogazione.Size = New Size(150, 20)
+        LblCatalogazione.TabIndex = 6
+        LblCatalogazione.Text = "Catalogazione"
+        ' 
+        ' CmbCatalogazione
+        ' 
+        CmbCatalogazione.DropDownStyle = ComboBoxStyle.DropDownList
+        CmbCatalogazione.Items.AddRange(New Object() {"Tutte", "Catalogate", "Da catalogare"})
+        CmbCatalogazione.Location = New Point(644, 36)
+        CmbCatalogazione.Name = "CmbCatalogazione"
+        CmbCatalogazione.Size = New Size(150, 23)
+        CmbCatalogazione.TabIndex = 7
+        ' 
+        ' BtnCerca
+        ' 
+        BtnCerca.Location = New Point(810, 33)
+        BtnCerca.Name = "BtnCerca"
+        BtnCerca.Size = New Size(100, 34)
+        BtnCerca.TabIndex = 8
+        BtnCerca.Text = "Cerca"
+        BtnCerca.UseVisualStyleBackColor = True
+        ' 
+        ' Button1
+        ' 
+        Button1.Location = New Point(926, 33)
+        Button1.Name = "Button1"
+        Button1.Size = New Size(160, 34)
+        Button1.TabIndex = 9
+        Button1.Text = "Scansiona archivio"
+        Button1.UseVisualStyleBackColor = True
+        ' 
+        ' PnlElenco
+        ' 
+        PnlElenco.BorderStyle = BorderStyle.FixedSingle
         PnlElenco.Controls.Add(DgvCartelle)
+        PnlElenco.Location = New Point(12, 104)
+        PnlElenco.Name = "PnlElenco"
+        PnlElenco.Size = New Size(613, 696)
+        PnlElenco.TabIndex = 0
+        ' 
+        ' DgvCartelle
+        ' 
+        DgvCartelle.AllowUserToAddRows = False
+        DgvCartelle.AllowUserToDeleteRows = False
+        DgvCartelle.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill
+        DgvCartelle.BackgroundColor = Color.White
+        DgvCartelle.Location = New Point(4, 4)
+        DgvCartelle.MultiSelect = False
+        DgvCartelle.Name = "DgvCartelle"
+        DgvCartelle.ReadOnly = True
+        DgvCartelle.RowHeadersVisible = False
+        DgvCartelle.SelectionMode = DataGridViewSelectionMode.FullRowSelect
+        DgvCartelle.Size = New Size(601, 686)
+        DgvCartelle.TabIndex = 0
+        ' 
+        ' PnlDettaglio
+        ' 
+        PnlDettaglio.AutoScroll = True
+        PnlDettaglio.BackColor = Color.White
+        PnlDettaglio.BorderStyle = BorderStyle.FixedSingle
         PnlDettaglio.Controls.Add(LblDettaglio)
         PnlDettaglio.Controls.Add(LblFolder)
         PnlDettaglio.Controls.Add(LblTitolo)
@@ -289,9 +206,167 @@ Partial Class Form1
         PnlDettaglio.Controls.Add(ChkCatalogato)
         PnlDettaglio.Controls.Add(BtnApriFolder)
         PnlDettaglio.Controls.Add(BtnSalva)
+        PnlDettaglio.Location = New Point(633, 104)
+        PnlDettaglio.Name = "PnlDettaglio"
+        PnlDettaglio.Size = New Size(576, 696)
+        PnlDettaglio.TabIndex = 1
+        ' 
+        ' LblDettaglio
+        ' 
+        LblDettaglio.Font = New Font("Segoe UI", 14F, FontStyle.Bold)
+        LblDettaglio.Location = New Point(16, 16)
+        LblDettaglio.Name = "LblDettaglio"
+        LblDettaglio.Size = New Size(360, 30)
+        LblDettaglio.TabIndex = 0
+        LblDettaglio.Text = "Dettaglio cartella"
+        ' 
+        ' LblFolder
+        ' 
+        LblFolder.Location = New Point(16, 56)
+        LblFolder.Name = "LblFolder"
+        LblFolder.Size = New Size(400, 20)
+        LblFolder.TabIndex = 1
+        LblFolder.Text = "Percorso cartella"
+        ' 
+        ' LblTitolo
+        ' 
+        LblTitolo.Location = New Point(16, 90)
+        LblTitolo.Name = "LblTitolo"
+        LblTitolo.Size = New Size(300, 20)
+        LblTitolo.TabIndex = 2
+        LblTitolo.Text = "Titolo"
+        ' 
+        ' TxtTitolo
+        ' 
+        TxtTitolo.Location = New Point(16, 114)
+        TxtTitolo.Name = "TxtTitolo"
+        TxtTitolo.Size = New Size(540, 23)
+        TxtTitolo.TabIndex = 3
+        ' 
+        ' LblTag
+        ' 
+        LblTag.Location = New Point(16, 158)
+        LblTag.Name = "LblTag"
+        LblTag.Size = New Size(300, 20)
+        LblTag.TabIndex = 4
+        LblTag.Text = "Tag"
+        ' 
+        ' TxtTag
+        ' 
+        TxtTag.Location = New Point(16, 182)
+        TxtTag.Name = "TxtTag"
+        TxtTag.Size = New Size(540, 23)
+        TxtTag.TabIndex = 5
+        ' 
+        ' LblNote
+        ' 
+        LblNote.Location = New Point(16, 226)
+        LblNote.Name = "LblNote"
+        LblNote.Size = New Size(300, 20)
+        LblNote.TabIndex = 6
+        LblNote.Text = "Note"
+        ' 
+        ' TxtNote
+        ' 
+        TxtNote.Location = New Point(16, 250)
+        TxtNote.Multiline = True
+        TxtNote.Name = "TxtNote"
+        TxtNote.ScrollBars = ScrollBars.Vertical
+        TxtNote.Size = New Size(540, 110)
+        TxtNote.TabIndex = 7
+        ' 
+        ' LblMiniature
+        ' 
+        LblMiniature.Location = New Point(16, 378)
+        LblMiniature.Name = "LblMiniature"
+        LblMiniature.Size = New Size(350, 20)
+        LblMiniature.TabIndex = 8
+        LblMiniature.Text = "Immagini rappresentative"
+        ' 
+        ' FlpMiniature
+        ' 
+        FlpMiniature.AutoScroll = True
+        FlpMiniature.BorderStyle = BorderStyle.FixedSingle
+        FlpMiniature.Location = New Point(16, 404)
+        FlpMiniature.Name = "FlpMiniature"
+        FlpMiniature.Size = New Size(540, 120)
+        FlpMiniature.TabIndex = 9
+        ' 
+        ' BtnAggiungiImmagine
+        ' 
+        BtnAggiungiImmagine.Location = New Point(16, 536)
+        BtnAggiungiImmagine.Name = "BtnAggiungiImmagine"
+        BtnAggiungiImmagine.Size = New Size(120, 34)
+        BtnAggiungiImmagine.TabIndex = 10
+        BtnAggiungiImmagine.Text = "+ Immagine"
+        BtnAggiungiImmagine.UseVisualStyleBackColor = True
+        ' 
+        ' ChkCatalogato
+        ' 
+        ChkCatalogato.Location = New Point(16, 594)
+        ChkCatalogato.Name = "ChkCatalogato"
+        ChkCatalogato.Size = New Size(150, 28)
+        ChkCatalogato.TabIndex = 11
+        ChkCatalogato.Text = "Catalogato"
+        ' 
+        ' BtnApriFolder
+        ' 
+        BtnApriFolder.Location = New Point(176, 590)
+        BtnApriFolder.Name = "BtnApriFolder"
+        BtnApriFolder.Size = New Size(120, 34)
+        BtnApriFolder.TabIndex = 12
+        BtnApriFolder.Text = "Apri folder"
+        BtnApriFolder.UseVisualStyleBackColor = True
+        ' 
+        ' BtnSalva
+        ' 
+        BtnSalva.Location = New Point(310, 590)
+        BtnSalva.Name = "BtnSalva"
+        BtnSalva.Size = New Size(100, 34)
+        BtnSalva.TabIndex = 13
+        BtnSalva.Text = "Salva"
+        BtnSalva.UseVisualStyleBackColor = True
+        ' 
+        ' PnlStato
+        ' 
+        PnlStato.BackColor = Color.FromArgb(CByte(230), CByte(235), CByte(241))
+        PnlStato.Controls.Add(StatoCartelle)
+        PnlStato.Controls.Add(StatoFoto)
+        PnlStato.Controls.Add(StatoCatalogate)
+        PnlStato.Location = New Point(12, 810)
+        PnlStato.Name = "PnlStato"
+        PnlStato.Size = New Size(1376, 28)
+        PnlStato.TabIndex = 3
+        ' 
+        ' StatoCartelle
+        ' 
+        StatoCartelle.Location = New Point(8, 5)
+        StatoCartelle.Name = "StatoCartelle"
+        StatoCartelle.Size = New Size(165, 20)
+        StatoCartelle.TabIndex = 0
+        StatoCartelle.Text = "Cartelle: 0"
+        ' 
+        ' StatoFoto
+        ' 
+        StatoFoto.Location = New Point(180, 5)
+        StatoFoto.Name = "StatoFoto"
+        StatoFoto.Size = New Size(165, 20)
+        StatoFoto.TabIndex = 1
+        StatoFoto.Text = "Foto: 0"
+        ' 
+        ' StatoCatalogate
+        ' 
+        StatoCatalogate.Location = New Point(352, 5)
+        StatoCatalogate.Name = "StatoCatalogate"
+        StatoCatalogate.Size = New Size(165, 20)
+        StatoCatalogate.TabIndex = 2
+        StatoCatalogate.Text = "Catalogate: 0"
+        ' 
+        ' Form1
+        ' 
         AutoScaleDimensions = New SizeF(7F, 15F)
         AutoScaleMode = AutoScaleMode.Font
-        ClientSize = New Size(1400, 850)
+        ClientSize = New Size(1217, 850)
         Controls.Add(PnlElenco)
         Controls.Add(PnlDettaglio)
         Controls.Add(PnlFiltri)
@@ -299,16 +374,14 @@ Partial Class Form1
         Name = "Form1"
         StartPosition = FormStartPosition.CenterScreen
         Text = "MY_foto - Archivio fotografico"
-        PnlElenco.ResumeLayout(False)
-        CType(DgvCartelle, System.ComponentModel.ISupportInitialize).EndInit()
         PnlFiltri.ResumeLayout(False)
         PnlFiltri.PerformLayout()
+        PnlElenco.ResumeLayout(False)
+        CType(DgvCartelle, ComponentModel.ISupportInitialize).EndInit()
         PnlDettaglio.ResumeLayout(False)
         PnlDettaglio.PerformLayout()
         PnlStato.ResumeLayout(False)
-        PnlStato.PerformLayout()
         ResumeLayout(False)
-        PerformLayout()
     End Sub
 
     Friend WithEvents PnlFiltri As Panel
