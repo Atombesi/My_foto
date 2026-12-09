@@ -1,8 +1,13 @@
 ﻿Imports Microsoft.Data.Sqlite
 Imports System.Data
+Imports System.IO
+Imports System.Threading
+Imports System.Threading.Tasks
 Public Class Form1
     Private RigaCorrente As DataRow
     Private InModifica As Boolean
+    Private CaricamentoFoto As CancellationTokenSource
+    Private PercorsoFotoCorrente As String = ""
     Private Sub Form1_Load(sender As Object, e As EventArgs) Handles MyBase.Load
         Try
             VisualizzaDettaglio(Nothing)
@@ -138,6 +143,7 @@ Public Class Form1
 
         If Riga Is Nothing Then
             LblFolder.Text = ""
+            CaricaFotoOriginali("")
             TxtTitolo.Clear()
             TxtTag.Clear()
             TxtNote.Clear()
@@ -146,7 +152,8 @@ Public Class Form1
             Return
         End If
 
-        LblFolder.Text = Riga("FOLDER").ToString()
+        LblFolder.Text = Path.GetFullPath(Path.Combine(Gbl_PathArchivio, Riga("FOLDER").ToString()))
+        CaricaFotoOriginali(LblFolder.Text)
         TxtTitolo.Text = Riga("TITOLO").ToString()
         TxtTag.Text = Riga("TAG").ToString()
         TxtNote.Text = Riga("NOTE").ToString()
@@ -154,6 +161,125 @@ Public Class Form1
 
         PnlDettaglio.Enabled = True
 
+    End Sub
+
+    Private Sub SvuotaFotoOriginali()
+        While FlpFotoOriginali.Controls.Count > 0
+            Dim Controllo As Control = FlpFotoOriginali.Controls(0)
+            FlpFotoOriginali.Controls.Remove(Controllo)
+            Dim Foto As PictureBox = TryCast(Controllo, PictureBox)
+            If Foto IsNot Nothing AndAlso Foto.Image IsNot Nothing Then Foto.Image.Dispose()
+            Controllo.Dispose()
+        End While
+    End Sub
+
+    Private Async Sub CaricaFotoOriginali(Percorso As String)
+        If Percorso = PercorsoFotoCorrente Then Return
+        PercorsoFotoCorrente = Percorso
+
+        If CaricamentoFoto IsNot Nothing Then CaricamentoFoto.Cancel()
+        SvuotaFotoOriginali()
+        LblFotoOriginali.Text = "Fotografie originali"
+        If Percorso = "" Then Return
+
+        Dim Richiesta As New CancellationTokenSource()
+        CaricamentoFoto = Richiesta
+        Dim Token As CancellationToken = Richiesta.Token
+        Dim Totale As Integer = 0
+        Dim NonLeggibili As Integer = 0
+
+        Try
+            LblFotoOriginali.Text = "Caricamento fotografie..."
+            Dim Files As String() = Await Task.Run(Function() ElencoFotoOriginali(Percorso), Token)
+
+            For Each NomeFile As String In Files
+                Token.ThrowIfCancellationRequested()
+                Dim Miniatura As Bitmap = Await Task.Run(Function() CreaMiniaturaOriginale(NomeFile), Token)
+
+                If Token.IsCancellationRequested OrElse IsDisposed Then
+                    If Miniatura IsNot Nothing Then Miniatura.Dispose()
+                    Return
+                End If
+
+                Dim Foto As New PictureBox With {
+                    .Size = New Size(120, 120),
+                    .SizeMode = PictureBoxSizeMode.Zoom,
+                    .Margin = New Padding(4),
+                    .Image = Miniatura,
+                    .Tag = NomeFile,
+                    .BorderStyle = BorderStyle.FixedSingle
+                }
+
+                If Miniatura Is Nothing Then
+                    NonLeggibili += 1
+                    Foto.BackColor = Color.Gainsboro
+                End If
+
+                AddHandler Foto.DoubleClick, AddressOf ApriFotoOriginale
+                FlpFotoOriginali.Controls.Add(Foto)
+                Totale += 1
+                LblFotoOriginali.Text = "Fotografie originali: " & Totale & "/" & Files.Length
+            Next
+
+            If NonLeggibili > 0 Then LblFotoOriginali.Text &= " (" & NonLeggibili & " senza anteprima)"
+        Catch ex As OperationCanceledException
+            ' Selezione cambiata.
+        Catch ex As Exception
+            If Not Token.IsCancellationRequested AndAlso Not IsDisposed Then
+                LblFotoOriginali.Text = "Errore: " & ex.Message
+            End If
+        Finally
+            If Object.ReferenceEquals(CaricamentoFoto, Richiesta) Then CaricamentoFoto = Nothing
+            Richiesta.Dispose()
+        End Try
+    End Sub
+
+    Private Function ElencoFotoOriginali(Percorso As String) As String()
+        Dim Estensioni As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase) From {
+            ".jpg", ".jpeg", ".png", ".bmp", ".gif", ".tif", ".tiff", ".psd", ".heic", ".webp"
+        }
+        Dim Files As New List(Of String)
+        For Each NomeFile As String In Directory.EnumerateFiles(Percorso)
+            If Estensioni.Contains(Path.GetExtension(NomeFile)) Then Files.Add(NomeFile)
+        Next
+        Files.Sort(StringComparer.OrdinalIgnoreCase)
+        Return Files.ToArray()
+    End Function
+
+    Private Function CreaMiniaturaOriginale(NomeFile As String) As Bitmap
+        Try
+            ' Archivio originale: apertura esclusivamente in lettura.
+            Using Flusso As New FileStream(NomeFile, FileMode.Open, FileAccess.Read, FileShare.Read)
+                Using Originale As Image = Image.FromStream(Flusso)
+                    Dim Scala As Double = Math.Min(120.0 / Originale.Width, 120.0 / Originale.Height)
+                    Dim Larghezza As Integer = Math.Max(1, CInt(Originale.Width * Scala))
+                    Dim Altezza As Integer = Math.Max(1, CInt(Originale.Height * Scala))
+                    Return New Bitmap(Originale, Larghezza, Altezza)
+                End Using
+            End Using
+        Catch ex As Exception
+            Return Nothing
+        End Try
+    End Function
+
+    Private Sub ApriFotoOriginale(sender As Object, e As EventArgs)
+        Dim Foto As PictureBox = DirectCast(sender, PictureBox)
+        ' Visualizzazione interna: nessun programma esterno e nessuna scrittura.
+        Try
+            Using Flusso As New FileStream(CStr(Foto.Tag), FileMode.Open, FileAccess.Read, FileShare.Read)
+                Using Originale As Image = Image.FromStream(Flusso)
+                    Using Finestra As New Form With {.Text = Path.GetFileName(CStr(Foto.Tag)), .WindowState = FormWindowState.Maximized}
+                        Using Anteprima As New PictureBox With {.Dock = DockStyle.Fill, .SizeMode = PictureBoxSizeMode.Zoom, .Image = Originale}
+                            Finestra.Controls.Add(Anteprima)
+                            Finestra.ShowDialog(Me)
+                            Anteprima.Image = Nothing
+                        End Using
+                    End Using
+                End Using
+            End Using
+        Catch ex As Exception
+            MessageBox.Show(ex.Message)
+        End Try
     End Sub
 
     Private Sub ImpostaModifica(Attiva As Boolean)
@@ -231,6 +357,10 @@ Public Class Form1
                                               MessageBoxButtons.YesNo, MessageBoxIcon.Question) <> DialogResult.Yes Then
             e.Cancel = True
         End If
+        If Not e.Cancel Then
+            If CaricamentoFoto IsNot Nothing Then CaricamentoFoto.Cancel()
+            SvuotaFotoOriginali()
+        End If
     End Sub
 
     Private Sub Button1_Click(sender As Object, e As EventArgs) Handles Button1.Click
@@ -243,7 +373,7 @@ Public Class Form1
                 Return
             End If
 
-            Totale = ScansionaArchivio(Gbl_PathArchivio, IO.Path.Combine(Gbl_PathArchivio, "Scansione.csv"))
+            Totale = ScansionaArchivio(Gbl_PathArchivio, IO.Path.Combine(Gbl_app_path, "Scansione.csv"))
 
             MessageBox.Show("Cartelle rilevate: " & Totale.ToString())
 
