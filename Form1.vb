@@ -1,11 +1,50 @@
 ﻿Imports Microsoft.Data.Sqlite
+Imports System.Data
 Public Class Form1
     Private Sub Form1_Load(sender As Object, e As EventArgs) Handles MyBase.Load
         Try
             Read_ini()
+            If Not String.IsNullOrWhiteSpace(Gbl_PathDatabase) Then
+                CaricaElenco()
+            End If
         Catch ex As Exception
             MessageBox.Show(ex.Message)
         End Try
+    End Sub
+
+    Private Sub CaricaElenco()
+
+        Dim Tabella As DataTable = CaricaCartelle()
+
+        DgvCartelle.AutoGenerateColumns = False
+        DgvCartelle.Columns.Clear()
+
+        ColAnno = New DataGridViewTextBoxColumn With {.Name = "ColAnno", .HeaderText = "Anno", .DataPropertyName = "ANNO", .FillWeight = 15}
+        ColTitolo = New DataGridViewTextBoxColumn With {.Name = "ColTitolo", .HeaderText = "Titolo", .DataPropertyName = "TITOLO", .FillWeight = 60}
+        ColFoto = New DataGridViewTextBoxColumn With {.Name = "ColFoto", .HeaderText = "Foto", .DataPropertyName = "TOT_FOTO", .FillWeight = 15}
+        ColCatalogato = New DataGridViewTextBoxColumn With {.Name = "ColCatalogato", .HeaderText = "Cat.", .DataPropertyName = "CATALOGATO", .FillWeight = 10}
+
+        DgvCartelle.Columns.AddRange(ColAnno, ColTitolo, ColFoto, ColCatalogato)
+        DgvCartelle.DataSource = Tabella
+
+        Dim TotFoto As Long = 0
+        Dim TotCatalogate As Integer = 0
+
+        For Each Riga As DataRow In Tabella.Rows
+            If Not Riga.IsNull("TOT_FOTO") Then
+                TotFoto += Convert.ToInt64(Riga("TOT_FOTO"))
+            End If
+            If Not Riga.IsNull("CATALOGATO") Then
+                If Convert.ToInt64(Riga("CATALOGATO")) = 1 Then
+                    TotCatalogate += 1
+                End If
+            End If
+        Next
+
+        StatoCartelle.Text = "Cartelle: " & Tabella.Rows.Count.ToString("N0")
+        StatoFoto.Text = "Foto: " & TotFoto.ToString("N0")
+        StatoCatalogate.Text = "Catalogate: " & TotCatalogate.ToString("N0")
+
     End Sub
 
     Private Sub Button1_Click(sender As Object, e As EventArgs) Handles Button1.Click
