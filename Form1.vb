@@ -1,6 +1,8 @@
 ﻿Imports Microsoft.Data.Sqlite
 Imports System.Data
 Public Class Form1
+    Private RigaCorrente As DataRow
+    Private InModifica As Boolean
     Private Sub Form1_Load(sender As Object, e As EventArgs) Handles MyBase.Load
         Try
             VisualizzaDettaglio(Nothing)
@@ -109,12 +111,12 @@ Public Class Form1
     End Sub
 
     Private Sub TrvCartelle_AfterSelect(sender As Object, e As TreeViewEventArgs) Handles TrvCartelle.AfterSelect
-        If Not TrvCartelle.Visible Then Return
+        If InModifica OrElse Not TrvCartelle.Visible Then Return
         VisualizzaDettaglio(TryCast(e.Node.Tag, DataRow))
     End Sub
 
     Private Sub DgvCartelle_SelectionChanged(sender As Object, e As EventArgs) Handles DgvCartelle.SelectionChanged
-        If Not DgvCartelle.Visible Then Return
+        If InModifica OrElse Not DgvCartelle.Visible Then Return
         VisualizzaSelezioneElenco()
     End Sub
 
@@ -130,6 +132,9 @@ Public Class Form1
     End Sub
 
     Private Sub VisualizzaDettaglio(Riga As DataRow)
+
+        RigaCorrente = Riga
+        ImpostaModifica(False)
 
         If Riga Is Nothing Then
             LblFolder.Text = ""
@@ -149,6 +154,83 @@ Public Class Form1
 
         PnlDettaglio.Enabled = True
 
+    End Sub
+
+    Private Sub ImpostaModifica(Attiva As Boolean)
+        InModifica = Attiva
+        TxtTitolo.ReadOnly = Not Attiva
+        TxtTag.ReadOnly = Not Attiva
+        TxtNote.ReadOnly = Not Attiva
+        ChkCatalogato.Enabled = Attiva
+        BtnEdit.Enabled = Not Attiva AndAlso RigaCorrente IsNot Nothing
+        BtnSalva.Enabled = Attiva
+        BtnAnnulla.Enabled = Attiva
+        BtnAggiungiImmagine.Enabled = False
+        PnlElenco.Enabled = Not Attiva
+        PnlFiltri.Enabled = Not Attiva
+    End Sub
+
+    Private Sub BtnEdit_Click(sender As Object, e As EventArgs) Handles BtnEdit.Click
+        If RigaCorrente Is Nothing Then Return
+        ImpostaModifica(True)
+        TxtTitolo.Focus()
+    End Sub
+
+    Private Sub BtnAnnulla_Click(sender As Object, e As EventArgs) Handles BtnAnnulla.Click
+        VisualizzaDettaglio(RigaCorrente)
+    End Sub
+
+    Private Sub BtnSalva_Click(sender As Object, e As EventArgs) Handles BtnSalva.Click
+        If Not InModifica OrElse RigaCorrente Is Nothing Then Return
+
+        Dim Titolo As String = TxtTitolo.Text.Trim()
+        If Titolo = "" Then
+            MessageBox.Show("Inserire un titolo.")
+            TxtTitolo.Focus()
+            Return
+        End If
+
+        Dim Riga As DataRow = RigaCorrente
+        Try
+            SalvaCartella(Convert.ToInt64(Riga("ID")), Titolo, TxtTag.Text, TxtNote.Text, ChkCatalogato.Checked)
+        Catch ex As Exception
+            MessageBox.Show(ex.Message)
+            Return
+        End Try
+
+        Riga("TITOLO") = Titolo
+        Riga("TAG") = TxtTag.Text
+        Riga("NOTE") = TxtNote.Text
+        Riga("CATALOGATO") = If(ChkCatalogato.Checked, 1, 0)
+
+        Dim TotFoto As Long = 0
+        If Not Riga.IsNull("TOT_FOTO") Then TotFoto = Convert.ToInt64(Riga("TOT_FOTO"))
+
+        For Each NodoAnno As TreeNode In TrvCartelle.Nodes
+            For Each Nodo As TreeNode In NodoAnno.Nodes
+                If Object.ReferenceEquals(Nodo.Tag, Riga) Then
+                    Nodo.Text = If(ChkCatalogato.Checked, "✓ ", "") & Titolo & " (" & TotFoto.ToString("N0") & " foto)"
+                    Exit For
+                End If
+            Next
+        Next
+
+        Dim TotCatalogate As Integer = 0
+        For Each Record As DataRow In Riga.Table.Rows
+            If Not Record.IsNull("CATALOGATO") AndAlso Convert.ToInt64(Record("CATALOGATO")) = 1 Then
+                TotCatalogate += 1
+            End If
+        Next
+        StatoCatalogate.Text = "Catalogate: " & TotCatalogate.ToString("N0")
+
+        VisualizzaDettaglio(Riga)
+    End Sub
+
+    Private Sub Form1_FormClosing(sender As Object, e As FormClosingEventArgs) Handles MyBase.FormClosing
+        If InModifica AndAlso MessageBox.Show("Uscire senza salvare le modifiche?", "Modifica in corso",
+                                              MessageBoxButtons.YesNo, MessageBoxIcon.Question) <> DialogResult.Yes Then
+            e.Cancel = True
+        End If
     End Sub
 
     Private Sub Button1_Click(sender As Object, e As EventArgs) Handles Button1.Click
