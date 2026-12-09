@@ -90,30 +90,87 @@ Module Codice
 
     End Function
 
-    Public Sub SalvaCartella(ID As Long, Titolo As String, Tag As String, Note As String, Catalogato As Boolean)
+    Public Class MiniaturaCatalogo
+        Public Property ID As Long
+        Public Property Nome As String
+        Public Property Dati As Byte()
+    End Class
 
-        Dim Impostazioni As New SqliteConnectionStringBuilder With {
-            .DataSource = Gbl_PathDatabase,
-            .Mode = SqliteOpenMode.ReadWrite
-        }
-
+    Public Function CaricaMiniature(ID As Long, Ordine As String) As List(Of MiniaturaCatalogo)
+        Dim Risultato As New List(Of MiniaturaCatalogo)
+        Dim Impostazioni As New SqliteConnectionStringBuilder With {.DataSource = Gbl_PathDatabase, .Mode = SqliteOpenMode.ReadOnly}
         Using Connessione As New SqliteConnection(Impostazioni.ToString())
             Connessione.Open()
-            Using Comando As SqliteCommand = Connessione.CreateCommand()
-                Comando.CommandText = "UPDATE MAIN SET TITOLO = @Titolo, TAG = @Tag, NOTE = @Note, CATALOGATO = @Catalogato WHERE ID = @ID"
-                Comando.Parameters.AddWithValue("@Titolo", Titolo)
-                Comando.Parameters.AddWithValue("@Tag", Tag)
-                Comando.Parameters.AddWithValue("@Note", Note)
-                Comando.Parameters.AddWithValue("@Catalogato", If(Catalogato, 1, 0))
+            Using Comando = Connessione.CreateCommand()
+                Comando.CommandText = "SELECT ID, FILENAME, IMMAGINE FROM PICTURES WHERE ID_FOLDER = @ID"
                 Comando.Parameters.AddWithValue("@ID", ID)
-
-                If Comando.ExecuteNonQuery() <> 1 Then
-                    Throw New InvalidOperationException("Cartella non trovata nel database.")
-                End If
+                Dim Immagini As New Dictionary(Of Long, MiniaturaCatalogo)
+                Using Lettore = Comando.ExecuteReader()
+                    While Lettore.Read()
+                        Dim M As New MiniaturaCatalogo With {.ID = Lettore.GetInt64(0), .Nome = If(Lettore.IsDBNull(1), "", Lettore.GetString(1)), .Dati = DirectCast(Lettore.GetValue(2), Byte())}
+                        Immagini.Add(M.ID, M)
+                    End While
+                End Using
+                For Each Parte As String In Ordine.Split(","c)
+                    Dim Chiave As Long
+                    If Long.TryParse(Parte, Chiave) AndAlso Immagini.ContainsKey(Chiave) Then
+                        Risultato.Add(Immagini(Chiave))
+                        Immagini.Remove(Chiave)
+                    End If
+                Next
+                For Each M In Immagini.Values
+                    Risultato.Add(M)
+                Next
             End Using
         End Using
+        Return Risultato
+    End Function
 
-    End Sub
+    Public Function SalvaCartella(ID As Long, Titolo As String, Tag As String, Note As String, Catalogato As Boolean, Miniature As List(Of MiniaturaCatalogo)) As String
+        Dim Impostazioni As New SqliteConnectionStringBuilder With {.DataSource = Gbl_PathDatabase, .Mode = SqliteOpenMode.ReadWrite, .ForeignKeys = True}
+        Dim IDs As New List(Of Long)
+        Using Connessione As New SqliteConnection(Impostazioni.ToString())
+            Connessione.Open()
+            Using Transazione = Connessione.BeginTransaction()
+                For Each M In Miniature
+                    If M.ID > 0 Then
+                        IDs.Add(M.ID)
+                    Else
+                        Using Comando = Connessione.CreateCommand()
+                            Comando.Transaction = Transazione
+                            Comando.CommandText = "INSERT INTO PICTURES (ID_FOLDER,FILENAME,IMMAGINE) VALUES (@ID,@Nome,@Dati)"
+                            Comando.Parameters.AddWithValue("@ID", ID)
+                            Comando.Parameters.AddWithValue("@Nome", M.Nome)
+                            Comando.Parameters.Add("@Dati", SqliteType.Blob).Value = M.Dati
+                            Comando.ExecuteNonQuery()
+                            Comando.Parameters.Clear()
+                            Comando.CommandText = "SELECT last_insert_rowid()"
+                            IDs.Add(Convert.ToInt64(Comando.ExecuteScalar()))
+                        End Using
+                    End If
+                Next
+                Dim Ordine As String = String.Join(",", IDs)
+                Using Comando = Connessione.CreateCommand()
+                    Comando.Transaction = Transazione
+                    Comando.CommandText = "DELETE FROM PICTURES WHERE ID_FOLDER = @ID"
+                    If IDs.Count > 0 Then Comando.CommandText &= " AND ID NOT IN (" & Ordine & ")"
+                    Comando.Parameters.AddWithValue("@ID", ID)
+                    Comando.ExecuteNonQuery()
+                    Comando.Parameters.Clear()
+                    Comando.CommandText = "UPDATE MAIN SET TITOLO=@Titolo, TAG=@Tag, NOTE=@Note, CATALOGATO=@Catalogato, PICTURES=@Pictures WHERE ID=@ID"
+                    Comando.Parameters.AddWithValue("@Titolo", Titolo)
+                    Comando.Parameters.AddWithValue("@Tag", Tag)
+                    Comando.Parameters.AddWithValue("@Note", Note)
+                    Comando.Parameters.AddWithValue("@Catalogato", If(Catalogato, 1, 0))
+                    Comando.Parameters.AddWithValue("@Pictures", Ordine)
+                    Comando.Parameters.AddWithValue("@ID", ID)
+                    If Comando.ExecuteNonQuery() <> 1 Then Throw New InvalidOperationException("Cartella non trovata.")
+                End Using
+                Transazione.Commit()
+                Return Ordine
+            End Using
+        End Using
+    End Function
 
     Private ReadOnly Estensioni As New HashSet(Of String)(
             StringComparer.OrdinalIgnoreCase) From {
