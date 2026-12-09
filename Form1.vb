@@ -267,8 +267,14 @@ Public Class Form1
         Dim NomeFile As String = CStr(Foto.Tag)
 
         Try
+            If Not File.Exists(NomeFile) Then
+                Throw New FileNotFoundException("Fotografia non trovata.", NomeFile)
+            End If
+
+            Dim Indirizzo As String = "ms-photos:viewer?fileName=" & Uri.EscapeDataString(NomeFile)
+
             Dim Impostazioni As New System.Diagnostics.ProcessStartInfo With {
-                .FileName = NomeFile,
+                .FileName = Indirizzo,
                 .UseShellExecute = True,
                 .WindowStyle = System.Diagnostics.ProcessWindowStyle.Maximized
             }
