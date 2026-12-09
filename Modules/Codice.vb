@@ -1,0 +1,194 @@
+﻿Imports System.Globalization
+Imports System.IO
+Imports System.Text
+Imports Microsoft.Data.Sqlite
+Module Codice
+    Private ReadOnly Estensioni As New HashSet(Of String)(
+            StringComparer.OrdinalIgnoreCase) From {
+            ".tif", ".tiff",
+            ".bmp",
+            ".jpg", ".jpeg",
+            ".gif",
+            ".png",
+            ".psd",
+            ".heic",
+            ".webp"
+        }
+
+    Public Function ScansionaArchivio(PercorsoArchivio As String, PercorsoCSV As String, Optional Anno As Integer = 0) As Integer
+
+        If Not Directory.Exists(PercorsoArchivio) Then
+            Throw New DirectoryNotFoundException(PercorsoArchivio)
+        End If
+
+        Dim CartelleAnni As New List(Of String)
+        Dim TotaleCartelle As Integer = 0
+
+        Dim DataScansione As String =
+                DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss",
+                                      CultureInfo.InvariantCulture)
+
+        ' Individua le cartelle annuali da scansionare
+        If Anno = 0 Then
+
+            For Each Cartella As String In Directory.GetDirectories(PercorsoArchivio)
+
+                Dim Nome As String = Path.GetFileName(Cartella)
+                Dim AnnoCartella As Integer
+
+                If Nome.Length = 4 AndAlso
+                       Integer.TryParse(Nome, AnnoCartella) AndAlso
+                       AnnoCartella >= 1000 AndAlso AnnoCartella <= 9999 Then
+
+                    CartelleAnni.Add(Cartella)
+
+                End If
+
+            Next
+
+        Else
+
+            Dim Cartella As String =
+                    Path.Combine(PercorsoArchivio, Anno.ToString("0000"))
+
+            If Not Directory.Exists(Cartella) Then
+                Throw New DirectoryNotFoundException(Cartella)
+            End If
+
+            CartelleAnni.Add(Cartella)
+
+        End If
+
+        CartelleAnni.Sort()
+
+        ' Utilizza un file temporaneo per evitare CSV incompleti
+        Dim FileTemporaneo As String = PercorsoCSV & ".tmp"
+
+        Try
+
+            Using Writer As New StreamWriter(
+                    FileTemporaneo, False, New UTF8Encoding(True))
+
+                Writer.WriteLine("ANNO;FOLDER;TITOLO;TOT_FOTO;ULTIMA_SCANSIONE;ORIGINE")
+
+                For Each Cartella As String In CartelleAnni
+
+                    Dim AnnoCorrente As Integer =
+                            Integer.Parse(Path.GetFileName(Cartella))
+
+                    TotaleCartelle += ScansionaCartella(
+                            PercorsoArchivio,
+                            Cartella,
+                            AnnoCorrente,
+                            DataScansione,
+                            Writer)
+
+                Next
+
+            End Using
+
+            ' Sostituisce il CSV solo a scansione completata
+            File.Move(FileTemporaneo, PercorsoCSV, True)
+
+        Catch
+
+            If File.Exists(FileTemporaneo) Then
+                File.Delete(FileTemporaneo)
+            End If
+
+            Throw
+
+        End Try
+
+        Return TotaleCartelle
+
+    End Function
+
+
+    Private Function ScansionaCartella(PercorsoArchivio As String, Cartella As String, Anno As Integer, DataScansione As String, Writer As StreamWriter) As Integer
+
+        Dim TotFoto As Integer = 0
+        Dim TotaleCartelle As Integer = 0
+
+        ' Conta le immagini presenti direttamente nella cartella
+        For Each NomeFile As String In Directory.EnumerateFiles(Cartella)
+
+            Dim Estensione As String = Path.GetExtension(NomeFile)
+
+            If Estensioni.Contains(Estensione) Then
+                TotFoto += 1
+            End If
+
+        Next
+
+        ' Registra solo le cartelle contenenti immagini
+        If TotFoto > 0 Then
+
+            Dim Folder As String =
+            Path.GetRelativePath(PercorsoArchivio, Cartella)
+
+            Dim Titolo As String = Path.GetFileName(Cartella)
+
+            ' Determina l'origine delle fotografie
+            Dim Origine As String = ""
+
+            Dim Parti() As String =
+            Folder.Split(Path.DirectorySeparatorChar)
+
+            If Parti.Length >= 2 Then
+
+                If String.Equals(Parti(1), "Cell",
+                             StringComparison.OrdinalIgnoreCase) Then
+
+                    Origine = "CELL"
+
+                End If
+
+            End If
+
+            Dim Riga As String = String.Join(";", {
+            Anno.ToString(),
+            CampoCSV(Folder),
+            CampoCSV(Titolo),
+            TotFoto.ToString(),
+            DataScansione,
+            CampoCSV(Origine)
+        })
+
+            Writer.WriteLine(Riga)
+
+            TotaleCartelle += 1
+
+        End If
+
+        ' Scansiona ricorsivamente le sottocartelle
+        For Each SottoCartella As String In Directory.GetDirectories(Cartella)
+
+            ' Evita collegamenti simbolici e junction
+            Dim Attributi As FileAttributes =
+            File.GetAttributes(SottoCartella)
+
+            If (Attributi And FileAttributes.ReparsePoint) = 0 Then
+
+                TotaleCartelle += ScansionaCartella(
+                PercorsoArchivio,
+                SottoCartella,
+                Anno,
+                DataScansione,
+                Writer)
+
+            End If
+
+        Next
+
+        Return TotaleCartelle
+
+    End Function
+
+    Private Function CampoCSV(Valore As String) As String
+
+        Return """" & Valore.Replace("""", """""") & """"
+
+    End Function
+
+End Module
