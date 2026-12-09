@@ -33,7 +33,7 @@ Partial Class Form1
         CmbCatalogazione = New ComboBox()
         BtnCerca = New Button()
         Button1 = New Button()
-        SplitArchivio = New SplitContainer()
+        PnlElenco = New Panel()
         DgvCartelle = New DataGridView()
         PnlDettaglio = New Panel()
         LblDettaglio = New Label()
@@ -50,27 +50,24 @@ Partial Class Form1
         ChkCatalogato = New CheckBox()
         BtnApriFolder = New Button()
         BtnSalva = New Button()
-        BarraStato = New StatusStrip()
+        PnlStato = New Panel()
         ColAnno = New DataGridViewTextBoxColumn()
         ColTitolo = New DataGridViewTextBoxColumn()
         ColFoto = New DataGridViewTextBoxColumn()
         ColCatalogato = New DataGridViewTextBoxColumn()
-        StatoCartelle = New ToolStripStatusLabel()
-        StatoFoto = New ToolStripStatusLabel()
-        StatoCatalogate = New ToolStripStatusLabel()
-        CType(SplitArchivio, System.ComponentModel.ISupportInitialize).BeginInit()
-        SplitArchivio.Panel1.SuspendLayout()
-        SplitArchivio.Panel2.SuspendLayout()
-        SplitArchivio.SuspendLayout()
+        StatoCartelle = New Label()
+        StatoFoto = New Label()
+        StatoCatalogate = New Label()
+        PnlElenco.SuspendLayout()
         CType(DgvCartelle, System.ComponentModel.ISupportInitialize).BeginInit()
         PnlFiltri.SuspendLayout()
         PnlDettaglio.SuspendLayout()
-        BarraStato.SuspendLayout()
+        PnlStato.SuspendLayout()
         SuspendLayout()
         ' PnlFiltri
         PnlFiltri.Name = "PnlFiltri"
-        PnlFiltri.Dock = DockStyle.Top
-        PnlFiltri.Height = 94
+        PnlFiltri.Location = New Point(12, 12)
+        PnlFiltri.Size = New Size(1376, 82)
         PnlFiltri.BackColor = Color.FromArgb(230, 235, 241)
         ' LblAnno
         LblAnno.Name = "LblAnno"
@@ -126,17 +123,15 @@ Partial Class Form1
         Button1.Size = New Size(160, 34)
         Button1.Text = "Scansiona archivio"
         Button1.UseVisualStyleBackColor = True
-        ' SplitArchivio
-        SplitArchivio.Name = "SplitArchivio"
-        SplitArchivio.Dock = DockStyle.Fill
-        SplitArchivio.Size = New Size(1400, 730)
-        SplitArchivio.SplitterDistance = 800
-        SplitArchivio.Panel1MinSize = 400
-        SplitArchivio.Panel2MinSize = 430
-        SplitArchivio.SplitterWidth = 6
+        ' PnlElenco
+        PnlElenco.Name = "PnlElenco"
+        PnlElenco.Location = New Point(12, 104)
+        PnlElenco.Size = New Size(790, 696)
+        PnlElenco.BorderStyle = BorderStyle.FixedSingle
         ' DgvCartelle
         DgvCartelle.Name = "DgvCartelle"
-        DgvCartelle.Dock = DockStyle.Fill
+        DgvCartelle.Location = New Point(4, 4)
+        DgvCartelle.Size = New Size(780, 686)
         DgvCartelle.BackgroundColor = Color.White
         DgvCartelle.AllowUserToAddRows = False
         DgvCartelle.AllowUserToDeleteRows = False
@@ -148,7 +143,9 @@ Partial Class Form1
         DgvCartelle.AutoGenerateColumns = False
         ' PnlDettaglio
         PnlDettaglio.Name = "PnlDettaglio"
-        PnlDettaglio.Dock = DockStyle.Fill
+        PnlDettaglio.Location = New Point(812, 104)
+        PnlDettaglio.Size = New Size(576, 696)
+        PnlDettaglio.BorderStyle = BorderStyle.FixedSingle
         PnlDettaglio.AutoScroll = True
         PnlDettaglio.BackColor = Color.White
         ' LblDettaglio
@@ -172,7 +169,7 @@ Partial Class Form1
         TxtTitolo.Name = "TxtTitolo"
         TxtTitolo.Location = New Point(16, 114)
         TxtTitolo.Size = New Size(540, 28)
-        TxtTitolo.Anchor = AnchorStyles.Top Or AnchorStyles.Left Or AnchorStyles.Right
+        TxtTitolo.Anchor = AnchorStyles.Top Or AnchorStyles.Left
         ' LblTag
         LblTag.Name = "LblTag"
         LblTag.Location = New Point(16, 158)
@@ -182,7 +179,7 @@ Partial Class Form1
         TxtTag.Name = "TxtTag"
         TxtTag.Location = New Point(16, 182)
         TxtTag.Size = New Size(540, 28)
-        TxtTag.Anchor = AnchorStyles.Top Or AnchorStyles.Left Or AnchorStyles.Right
+        TxtTag.Anchor = AnchorStyles.Top Or AnchorStyles.Left
         ' LblNote
         LblNote.Name = "LblNote"
         LblNote.Location = New Point(16, 226)
@@ -192,7 +189,7 @@ Partial Class Form1
         TxtNote.Name = "TxtNote"
         TxtNote.Location = New Point(16, 250)
         TxtNote.Size = New Size(540, 110)
-        TxtNote.Anchor = AnchorStyles.Top Or AnchorStyles.Left Or AnchorStyles.Right
+        TxtNote.Anchor = AnchorStyles.Top Or AnchorStyles.Left
         TxtNote.Multiline = True
         TxtNote.ScrollBars = ScrollBars.Vertical
         ' LblMiniature
@@ -204,7 +201,7 @@ Partial Class Form1
         FlpMiniature.Name = "FlpMiniature"
         FlpMiniature.Location = New Point(16, 404)
         FlpMiniature.Size = New Size(540, 120)
-        FlpMiniature.Anchor = AnchorStyles.Top Or AnchorStyles.Left Or AnchorStyles.Right
+        FlpMiniature.Anchor = AnchorStyles.Top Or AnchorStyles.Left
         FlpMiniature.AutoScroll = True
         FlpMiniature.BorderStyle = BorderStyle.FixedSingle
         ' BtnAggiungiImmagine
@@ -230,9 +227,11 @@ Partial Class Form1
         BtnSalva.Size = New Size(100, 34)
         BtnSalva.Text = "Salva"
         BtnSalva.UseVisualStyleBackColor = True
-        ' BarraStato
-        BarraStato.Name = "BarraStato"
-        BarraStato.Dock = DockStyle.Bottom
+        ' PnlStato
+        PnlStato.Name = "PnlStato"
+        PnlStato.Location = New Point(12, 810)
+        PnlStato.Size = New Size(1376, 28)
+        PnlStato.BackColor = Color.FromArgb(230, 235, 241)
         ColAnno.Name = "ColAnno"
         ColAnno.HeaderText = "Anno"
         ColAnno.DataPropertyName = "ANNO"
@@ -251,12 +250,20 @@ Partial Class Form1
         ColCatalogato.FillWeight = 10F
         DgvCartelle.Columns.AddRange(New DataGridViewColumn() {ColAnno, ColTitolo, ColFoto, ColCatalogato})
         StatoCartelle.Name = "StatoCartelle"
+        StatoCartelle.Location = New Point(8, 5)
+        StatoCartelle.Size = New Size(165, 20)
         StatoCartelle.Text = "Cartelle: 0"
         StatoFoto.Name = "StatoFoto"
+        StatoFoto.Location = New Point(180, 5)
+        StatoFoto.Size = New Size(165, 20)
         StatoFoto.Text = "Foto: 0"
         StatoCatalogate.Name = "StatoCatalogate"
+        StatoCatalogate.Location = New Point(352, 5)
+        StatoCatalogate.Size = New Size(165, 20)
         StatoCatalogate.Text = "Catalogate: 0"
-        BarraStato.Items.AddRange(New ToolStripItem() {StatoCartelle, StatoFoto, StatoCatalogate})
+        PnlStato.Controls.Add(StatoCartelle)
+        PnlStato.Controls.Add(StatoFoto)
+        PnlStato.Controls.Add(StatoCatalogate)
         PnlFiltri.Controls.Add(LblAnno)
         PnlFiltri.Controls.Add(CmbAnno)
         PnlFiltri.Controls.Add(LblRicerca)
@@ -267,8 +274,7 @@ Partial Class Form1
         PnlFiltri.Controls.Add(CmbCatalogazione)
         PnlFiltri.Controls.Add(BtnCerca)
         PnlFiltri.Controls.Add(Button1)
-        SplitArchivio.Panel1.Controls.Add(DgvCartelle)
-        SplitArchivio.Panel2.Controls.Add(PnlDettaglio)
+        PnlElenco.Controls.Add(DgvCartelle)
         PnlDettaglio.Controls.Add(LblDettaglio)
         PnlDettaglio.Controls.Add(LblFolder)
         PnlDettaglio.Controls.Add(LblTitolo)
@@ -286,24 +292,21 @@ Partial Class Form1
         AutoScaleDimensions = New SizeF(7F, 15F)
         AutoScaleMode = AutoScaleMode.Font
         ClientSize = New Size(1400, 850)
-        MinimumSize = New Size(1120, 760)
-        Controls.Add(SplitArchivio)
+        Controls.Add(PnlElenco)
+        Controls.Add(PnlDettaglio)
         Controls.Add(PnlFiltri)
-        Controls.Add(BarraStato)
+        Controls.Add(PnlStato)
         Name = "Form1"
         StartPosition = FormStartPosition.CenterScreen
         Text = "MY_foto - Archivio fotografico"
-        SplitArchivio.Panel1.ResumeLayout(False)
-        SplitArchivio.Panel2.ResumeLayout(False)
-        CType(SplitArchivio, System.ComponentModel.ISupportInitialize).EndInit()
-        SplitArchivio.ResumeLayout(False)
+        PnlElenco.ResumeLayout(False)
         CType(DgvCartelle, System.ComponentModel.ISupportInitialize).EndInit()
         PnlFiltri.ResumeLayout(False)
         PnlFiltri.PerformLayout()
         PnlDettaglio.ResumeLayout(False)
         PnlDettaglio.PerformLayout()
-        BarraStato.ResumeLayout(False)
-        BarraStato.PerformLayout()
+        PnlStato.ResumeLayout(False)
+        PnlStato.PerformLayout()
         ResumeLayout(False)
         PerformLayout()
     End Sub
@@ -319,7 +322,7 @@ Partial Class Form1
     Friend WithEvents CmbCatalogazione As ComboBox
     Friend WithEvents BtnCerca As Button
     Friend WithEvents Button1 As Button
-    Friend WithEvents SplitArchivio As SplitContainer
+    Friend WithEvents PnlElenco As Panel
     Friend WithEvents DgvCartelle As DataGridView
     Friend WithEvents PnlDettaglio As Panel
     Friend WithEvents LblDettaglio As Label
@@ -336,13 +339,13 @@ Partial Class Form1
     Friend WithEvents ChkCatalogato As CheckBox
     Friend WithEvents BtnApriFolder As Button
     Friend WithEvents BtnSalva As Button
-    Friend WithEvents BarraStato As StatusStrip
+    Friend WithEvents PnlStato As Panel
     Friend WithEvents ColAnno As DataGridViewTextBoxColumn
     Friend WithEvents ColTitolo As DataGridViewTextBoxColumn
     Friend WithEvents ColFoto As DataGridViewTextBoxColumn
     Friend WithEvents ColCatalogato As DataGridViewTextBoxColumn
-    Friend WithEvents StatoCartelle As ToolStripStatusLabel
-    Friend WithEvents StatoFoto As ToolStripStatusLabel
-    Friend WithEvents StatoCatalogate As ToolStripStatusLabel
+    Friend WithEvents StatoCartelle As Label
+    Friend WithEvents StatoFoto As Label
+    Friend WithEvents StatoCatalogate As Label
 
 End Class
