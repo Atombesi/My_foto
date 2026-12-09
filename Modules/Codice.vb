@@ -8,6 +8,9 @@ Module Codice
     Public Gbl_app_path As String
     Public Gbl_PathDatabase As String
     Public Gbl_PathArchivio As String
+    Public Gbl_MaxPictures As Integer = 5
+    Public Gbl_PictureSize As Integer = 100
+    Public Gbl_PictureQuality As Integer = 80
 
     Public Sub Read_ini()
 
@@ -37,6 +40,9 @@ Module Codice
 
         Gbl_PathDatabase = ReadINIString(FileINI, K, "DATABASE", "")
         Gbl_PathArchivio = ReadINIString(FileINI, K, "ARCHIVIO", "")
+        Gbl_MaxPictures = LeggiInteroINI(FileINI, K, "MAX_PICTURES", 5, 0, Integer.MaxValue)
+        Gbl_PictureSize = LeggiInteroINI(FileINI, K, "PICTURE_SIZE", 100, 1, 4096)
+        Gbl_PictureQuality = LeggiInteroINI(FileINI, K, "PICTURE_QUALITY", 80, 1, 100)
 
         If String.IsNullOrWhiteSpace(Gbl_PathDatabase) OrElse
            String.IsNullOrWhiteSpace(Gbl_PathArchivio) Then
@@ -45,6 +51,16 @@ Module Codice
         End If
 
     End Sub
+    Private Function LeggiInteroINI(FileINI As String, Sezione As String, Chiave As String, DefaultValue As Integer, Minimo As Integer, Massimo As Integer) As Integer
+        Dim Valore As Integer
+        If Integer.TryParse(ReadINIString(FileINI, Sezione, Chiave, DefaultValue.ToString()), Valore) AndAlso
+            Valore >= Minimo AndAlso Valore <= Massimo Then
+            Return Valore
+        End If
+        MessageBox.Show("Parametro INI non valido: " & Chiave & ". Utilizzato valore " & DefaultValue.ToString())
+        Return DefaultValue
+    End Function
+
     Public Function CaricaCartelle() As DataTable
 
         If Not File.Exists(Gbl_PathDatabase) Then
