@@ -3,6 +3,47 @@ Imports System.IO
 Imports System.Text
 Imports Microsoft.Data.Sqlite
 Module Codice
+
+    Public Gbl_app_path As String
+    Public Gbl_PathDatabase As String
+    Public Gbl_PathArchivio As String
+
+    Public Sub Read_ini()
+
+        Gbl_app_path = AppContext.BaseDirectory
+
+        ' In sviluppo risale dalla cartella bin alla cartella del progetto.
+        Dim Cartella As New DirectoryInfo(Gbl_app_path)
+
+        While Cartella IsNot Nothing
+            If String.Equals(Cartella.Name, "bin", StringComparison.OrdinalIgnoreCase) Then
+                If Cartella.Parent IsNot Nothing Then
+                    Gbl_app_path = Cartella.Parent.FullName
+                End If
+                Exit While
+            End If
+            Cartella = Cartella.Parent
+        End While
+
+        Dim FileINI As String = Path.Combine(Gbl_app_path, "My_foto.ini")
+        Dim K As String = "GENERAL"
+
+        If Not File.Exists(FileINI) Then
+            File.WriteAllText(FileINI, "[GENERAL]" & Environment.NewLine &
+                              "DATABASE=" & Environment.NewLine &
+                              "ARCHIVIO=" & Environment.NewLine)
+        End If
+
+        Gbl_PathDatabase = ReadINIString(FileINI, K, "DATABASE", "")
+        Gbl_PathArchivio = ReadINIString(FileINI, K, "ARCHIVIO", "")
+
+        If String.IsNullOrWhiteSpace(Gbl_PathDatabase) OrElse
+           String.IsNullOrWhiteSpace(Gbl_PathArchivio) Then
+            MessageBox.Show("Configurare DATABASE e ARCHIVIO nel file:" &
+                            Environment.NewLine & FileINI)
+        End If
+
+    End Sub
     Private ReadOnly Estensioni As New HashSet(Of String)(
             StringComparer.OrdinalIgnoreCase) From {
             ".tif", ".tiff",
