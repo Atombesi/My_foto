@@ -54,6 +54,9 @@ Partial Class Form1
         BtnSalva = New Button()
         BtnEdit = New Button()
         BtnAnnulla = New Button()
+        PnlFoto = New Panel()
+        LblFotoOriginali = New Label()
+        FlpFotoOriginali = New FlowLayoutPanel()
         PnlStato = New Panel()
         StatoCartelle = New Label()
         StatoFoto = New Label()
@@ -62,6 +65,7 @@ Partial Class Form1
         PnlElenco.SuspendLayout()
         CType(DgvCartelle, ComponentModel.ISupportInitialize).BeginInit()
         PnlDettaglio.SuspendLayout()
+        PnlFoto.SuspendLayout()
         PnlStato.SuspendLayout()
         SuspendLayout()
         ' 
@@ -175,7 +179,7 @@ Partial Class Form1
         PnlElenco.Controls.Add(BtnVisualizzazione)
         PnlElenco.Location = New Point(12, 104)
         PnlElenco.Name = "PnlElenco"
-        PnlElenco.Size = New Size(613, 696)
+        PnlElenco.Size = New Size(400, 696)
         PnlElenco.TabIndex = 0
         ' 
         ' DgvCartelle
@@ -190,13 +194,13 @@ Partial Class Form1
         DgvCartelle.ReadOnly = True
         DgvCartelle.RowHeadersVisible = False
         DgvCartelle.SelectionMode = DataGridViewSelectionMode.FullRowSelect
-        DgvCartelle.Size = New Size(601, 648)
+        DgvCartelle.Size = New Size(388, 648)
         DgvCartelle.TabIndex = 0
         DgvCartelle.Visible = False
         ' TrvCartelle
         TrvCartelle.Location = New Point(4, 42)
         TrvCartelle.Name = "TrvCartelle"
-        TrvCartelle.Size = New Size(601, 648)
+        TrvCartelle.Size = New Size(388, 648)
         TrvCartelle.TabIndex = 1
         TrvCartelle.HideSelection = False
         ' BtnVisualizzazione
@@ -228,80 +232,80 @@ Partial Class Form1
         PnlDettaglio.Controls.Add(BtnSalva)
         PnlDettaglio.Controls.Add(BtnEdit)
         PnlDettaglio.Controls.Add(BtnAnnulla)
-        PnlDettaglio.Location = New Point(633, 104)
+        PnlDettaglio.Location = New Point(420, 104)
         PnlDettaglio.Name = "PnlDettaglio"
-        PnlDettaglio.Size = New Size(576, 696)
+        PnlDettaglio.Size = New Size(350, 696)
         PnlDettaglio.TabIndex = 1
         ' 
         ' LblDettaglio
         ' 
         LblDettaglio.Font = New Font("Segoe UI", 14F, FontStyle.Bold)
-        LblDettaglio.Location = New Point(16, 16)
+        LblDettaglio.Location = New Point(12, 12)
         LblDettaglio.Name = "LblDettaglio"
-        LblDettaglio.Size = New Size(360, 30)
+        LblDettaglio.Size = New Size(324, 30)
         LblDettaglio.TabIndex = 0
         LblDettaglio.Text = "Dettaglio cartella"
         ' 
         ' LblFolder
         ' 
-        LblFolder.Location = New Point(16, 56)
+        LblFolder.Location = New Point(12, 48)
         LblFolder.Name = "LblFolder"
-        LblFolder.Size = New Size(400, 20)
+        LblFolder.Size = New Size(324, 58)
         LblFolder.TabIndex = 1
         LblFolder.Text = "Percorso cartella"
         ' 
         ' LblTitolo
         ' 
-        LblTitolo.Location = New Point(16, 90)
+        LblTitolo.Location = New Point(12, 300)
         LblTitolo.Name = "LblTitolo"
-        LblTitolo.Size = New Size(300, 20)
+        LblTitolo.Size = New Size(324, 20)
         LblTitolo.TabIndex = 2
         LblTitolo.Text = "Titolo"
         ' 
         ' TxtTitolo
         ' 
-        TxtTitolo.Location = New Point(16, 114)
+        TxtTitolo.Location = New Point(12, 324)
         TxtTitolo.Name = "TxtTitolo"
-        TxtTitolo.Size = New Size(540, 23)
+        TxtTitolo.Size = New Size(324, 23)
         TxtTitolo.TabIndex = 3
         ' 
         ' LblTag
         ' 
-        LblTag.Location = New Point(16, 158)
+        LblTag.Location = New Point(12, 358)
         LblTag.Name = "LblTag"
-        LblTag.Size = New Size(300, 20)
+        LblTag.Size = New Size(324, 20)
         LblTag.TabIndex = 4
         LblTag.Text = "Tag"
         ' 
         ' TxtTag
         ' 
-        TxtTag.Location = New Point(16, 182)
+        TxtTag.Location = New Point(12, 382)
         TxtTag.Name = "TxtTag"
-        TxtTag.Size = New Size(540, 23)
+        TxtTag.Size = New Size(324, 23)
         TxtTag.TabIndex = 5
         ' 
         ' LblNote
         ' 
-        LblNote.Location = New Point(16, 226)
+        LblNote.Location = New Point(12, 416)
         LblNote.Name = "LblNote"
-        LblNote.Size = New Size(300, 20)
+        LblNote.Size = New Size(324, 20)
         LblNote.TabIndex = 6
         LblNote.Text = "Note"
         ' 
         ' TxtNote
         ' 
-        TxtNote.Location = New Point(16, 250)
+        TxtNote.Location = New Point(12, 440)
         TxtNote.Multiline = True
         TxtNote.Name = "TxtNote"
         TxtNote.ScrollBars = ScrollBars.Vertical
-        TxtNote.Size = New Size(540, 110)
+        TxtNote.Size = New Size(324, 110)
         TxtNote.TabIndex = 7
         ' 
         ' LblMiniature
         ' 
-        LblMiniature.Location = New Point(16, 378)
+        LblMiniature.Location = New Point(12, 110)
         LblMiniature.Name = "LblMiniature"
-        LblMiniature.Size = New Size(350, 20)
+        LblMiniature.Size = New Size(324, 20)
         LblMiniature.TabIndex = 8
         LblMiniature.Text = "Immagini rappresentative"
         ' 
@@ -309,23 +313,23 @@ Partial Class Form1
         ' 
         FlpMiniature.AutoScroll = True
         FlpMiniature.BorderStyle = BorderStyle.FixedSingle
-        FlpMiniature.Location = New Point(16, 404)
+        FlpMiniature.Location = New Point(12, 134)
         FlpMiniature.Name = "FlpMiniature"
-        FlpMiniature.Size = New Size(540, 120)
+        FlpMiniature.Size = New Size(324, 120)
         FlpMiniature.TabIndex = 9
         ' 
         ' BtnAggiungiImmagine
         ' 
-        BtnAggiungiImmagine.Location = New Point(16, 536)
+        BtnAggiungiImmagine.Location = New Point(12, 260)
         BtnAggiungiImmagine.Name = "BtnAggiungiImmagine"
-        BtnAggiungiImmagine.Size = New Size(120, 34)
+        BtnAggiungiImmagine.Size = New Size(120, 32)
         BtnAggiungiImmagine.TabIndex = 10
         BtnAggiungiImmagine.Text = "+ Immagine"
         BtnAggiungiImmagine.UseVisualStyleBackColor = True
         ' 
         ' ChkCatalogato
         ' 
-        ChkCatalogato.Location = New Point(16, 594)
+        ChkCatalogato.Location = New Point(12, 560)
         ChkCatalogato.Name = "ChkCatalogato"
         ChkCatalogato.Size = New Size(150, 28)
         ChkCatalogato.TabIndex = 11
@@ -333,28 +337,29 @@ Partial Class Form1
         ' 
         ' BtnApriFolder
         ' 
-        BtnApriFolder.Location = New Point(176, 590)
+        BtnApriFolder.Location = New Point(12, 646)
         BtnApriFolder.Name = "BtnApriFolder"
         BtnApriFolder.Size = New Size(120, 34)
         BtnApriFolder.TabIndex = 12
         BtnApriFolder.Text = "Apri folder"
         BtnApriFolder.UseVisualStyleBackColor = True
+        BtnApriFolder.Visible = False
         ' 
         ' BtnSalva
         ' 
-        BtnSalva.Location = New Point(400, 590)
+        BtnSalva.Location = New Point(102, 600)
         BtnSalva.Name = "BtnSalva"
         BtnSalva.Size = New Size(100, 34)
         BtnSalva.TabIndex = 13
         BtnSalva.Text = "Salva"
         BtnSalva.UseVisualStyleBackColor = True
-        BtnEdit.Location = New Point(310, 590)
+        BtnEdit.Location = New Point(12, 600)
         BtnEdit.Name = "BtnEdit"
         BtnEdit.Size = New Size(80, 34)
         BtnEdit.Text = "Edit"
         BtnEdit.TabIndex = 14
         BtnEdit.UseVisualStyleBackColor = True
-        BtnAnnulla.Location = New Point(400, 630)
+        BtnAnnulla.Location = New Point(212, 600)
         BtnAnnulla.Name = "BtnAnnulla"
         BtnAnnulla.Size = New Size(100, 34)
         BtnAnnulla.Text = "Annulla"
@@ -363,13 +368,29 @@ Partial Class Form1
         ' 
         ' PnlStato
         ' 
+        PnlFoto.BorderStyle = BorderStyle.FixedSingle
+        PnlFoto.Controls.Add(LblFotoOriginali)
+        PnlFoto.Controls.Add(FlpFotoOriginali)
+        PnlFoto.Location = New Point(778, 104)
+        PnlFoto.Name = "PnlFoto"
+        PnlFoto.Size = New Size(431, 696)
+        PnlFoto.TabIndex = 4
+        LblFotoOriginali.Location = New Point(8, 8)
+        LblFotoOriginali.Name = "LblFotoOriginali"
+        LblFotoOriginali.Size = New Size(413, 28)
+        LblFotoOriginali.Text = "Fotografie originali"
+        FlpFotoOriginali.Location = New Point(4, 42)
+        FlpFotoOriginali.Name = "FlpFotoOriginali"
+        FlpFotoOriginali.Size = New Size(421, 648)
+        FlpFotoOriginali.AutoScroll = True
+        FlpFotoOriginali.BackColor = Color.White
         PnlStato.BackColor = Color.FromArgb(CByte(230), CByte(235), CByte(241))
         PnlStato.Controls.Add(StatoCartelle)
         PnlStato.Controls.Add(StatoFoto)
         PnlStato.Controls.Add(StatoCatalogate)
         PnlStato.Location = New Point(12, 810)
         PnlStato.Name = "PnlStato"
-        PnlStato.Size = New Size(1376, 28)
+        PnlStato.Size = New Size(1197, 28)
         PnlStato.TabIndex = 3
         ' 
         ' StatoCartelle
@@ -405,6 +426,7 @@ Partial Class Form1
         Controls.Add(PnlDettaglio)
         Controls.Add(PnlFiltri)
         Controls.Add(PnlStato)
+        Controls.Add(PnlFoto)
         Name = "Form1"
         StartPosition = FormStartPosition.CenterScreen
         Text = "MY_foto - Archivio fotografico"
@@ -414,6 +436,7 @@ Partial Class Form1
         CType(DgvCartelle, ComponentModel.ISupportInitialize).EndInit()
         PnlDettaglio.ResumeLayout(False)
         PnlDettaglio.PerformLayout()
+        PnlFoto.ResumeLayout(False)
         PnlStato.ResumeLayout(False)
         ResumeLayout(False)
     End Sub
@@ -450,6 +473,9 @@ Partial Class Form1
     Friend WithEvents BtnSalva As Button
     Friend WithEvents BtnEdit As Button
     Friend WithEvents BtnAnnulla As Button
+    Friend WithEvents PnlFoto As Panel
+    Friend WithEvents LblFotoOriginali As Label
+    Friend WithEvents FlpFotoOriginali As FlowLayoutPanel
     Friend WithEvents PnlStato As Panel
     Friend WithEvents ColAnno As DataGridViewTextBoxColumn
     Friend WithEvents ColTitolo As DataGridViewTextBoxColumn
