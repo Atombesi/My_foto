@@ -2,6 +2,7 @@
 Imports System.IO
 Imports System.Text
 Imports Microsoft.Data.Sqlite
+Imports System.Data
 Module Codice
 
     Public Gbl_app_path As String
@@ -44,6 +45,35 @@ Module Codice
         End If
 
     End Sub
+    Public Function CaricaCartelle() As DataTable
+
+        If Not File.Exists(Gbl_PathDatabase) Then
+            Throw New FileNotFoundException("Database non trovato: " & Gbl_PathDatabase)
+        End If
+
+        Dim Impostazioni As New SqliteConnectionStringBuilder With {
+            .DataSource = Gbl_PathDatabase,
+            .Mode = SqliteOpenMode.ReadOnly
+        }
+
+        Dim Tabella As New DataTable()
+
+        Using Connessione As New SqliteConnection(Impostazioni.ToString())
+            Connessione.Open()
+
+            Using Comando As SqliteCommand = Connessione.CreateCommand()
+                Comando.CommandText = "SELECT ID, ANNO, FOLDER, TITOLO, TOT_FOTO, TAG, NOTE, PICTURES, ULTIMA_SCANSIONE, CATALOGATO, PRESENTE, ORIGINE FROM MAIN ORDER BY ANNO, TITOLO COLLATE NOCASE"
+
+                Using Lettore As SqliteDataReader = Comando.ExecuteReader()
+                    Tabella.Load(Lettore)
+                End Using
+            End Using
+        End Using
+
+        Return Tabella
+
+    End Function
+
     Private ReadOnly Estensioni As New HashSet(Of String)(
             StringComparer.OrdinalIgnoreCase) From {
             ".tif", ".tiff",
