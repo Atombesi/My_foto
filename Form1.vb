@@ -4,6 +4,9 @@ Imports System.IO
 Imports System.Threading
 Imports System.Threading.Tasks
 Public Class Form1
+    Private ReadOnly SuggerimentiTag As New ListBox()
+    Private ReadOnly ElencoTag As New Button()
+    Private AggiornamentoTag As Boolean
     Private Miniature As New List(Of MiniaturaCatalogo)
     Private MiniatureCaricate As Boolean
     Private RigaCorrente As DataRow
@@ -12,6 +15,7 @@ Public Class Form1
     Private PercorsoFotoCorrente As String = ""
     Private Sub Form1_Load(sender As Object, e As EventArgs) Handles MyBase.Load
         Try
+            InizializzaTag()
             VisualizzaDettaglio(Nothing)
             Read_ini()
             If Not String.IsNullOrWhiteSpace(Gbl_PathDatabase) Then
@@ -169,7 +173,7 @@ Public Class Form1
         LblFolder.Text = Path.GetFullPath(Path.Combine(Gbl_PathArchivio, Riga("FOLDER").ToString()))
         CaricaFotoOriginali(LblFolder.Text)
         TxtTitolo.Text = Riga("TITOLO").ToString()
-        TxtTag.Text = Riga("TAG").ToString()
+        TxtTag.Text = String.Join(";", SeparaTag(Riga("TAG").ToString()))
         TxtNote.Text = Riga("NOTE").ToString()
         ChkCatalogato.Checked = Not Riga.IsNull("CATALOGATO") AndAlso Convert.ToInt64(Riga("CATALOGATO")) = 1
 
@@ -399,8 +403,174 @@ Public Class Form1
         MostraMiniature()
     End Sub
 
+    Private Sub InizializzaTag()
+        TxtTag.CharacterCasing = CharacterCasing.Upper
+        TxtTag.Width -= 38
+        ElencoTag.Text = "..."
+        ElencoTag.Size = New Size(34, TxtTag.Height)
+        ElencoTag.Location = New Point(TxtTag.Right + 4, TxtTag.Top)
+        ElencoTag.Enabled = False
+        PnlDettaglio.Controls.Add(ElencoTag)
+        SuggerimentiTag.Visible = False
+        SuggerimentiTag.IntegralHeight = False
+        SuggerimentiTag.Size = New Size(TxtTag.Width, 130)
+        SuggerimentiTag.Location = New Point(TxtTag.Left, TxtTag.Bottom)
+        PnlDettaglio.Controls.Add(SuggerimentiTag)
+        AddHandler ElencoTag.Click, AddressOf ApriElencoTag
+        AddHandler SuggerimentiTag.DoubleClick, Sub() ApplicaSuggerimento()
+        AddHandler SuggerimentiTag.KeyDown, AddressOf SuggerimentiTag_KeyDown
+    End Sub
+
+    Private Function SeparaTag(Testo As String) As List(Of String)
+        Dim Risultato As New List(Of String)
+        Dim Visti As New HashSet(Of String)(StringComparer.Ordinal)
+        For Each Parte As String In Testo.Split(New Char() {","c, ";"c}, StringSplitOptions.RemoveEmptyEntries Or StringSplitOptions.TrimEntries)
+            Dim T As String = Parte.ToUpperInvariant()
+            If Visti.Add(T) Then Risultato.Add(T)
+        Next
+        Return Risultato
+    End Function
+
+    Private Function DizionarioTag() As SortedDictionary(Of String, Integer)
+        Dim Risultato As New SortedDictionary(Of String, Integer)(StringComparer.CurrentCulture)
+        If RigaCorrente Is Nothing Then Return Risultato
+        For Each Riga As DataRow In RigaCorrente.Table.Rows
+            For Each T As String In SeparaTag(Riga("TAG").ToString())
+                If Not Risultato.ContainsKey(T) Then Risultato.Add(T, 0)
+                Risultato(T) += 1
+            Next
+        Next
+        Return Risultato
+    End Function
+
+    Private Sub LimitiTag(ByRef Inizio As Integer, ByRef Fine As Integer)
+        Dim Testo As String = TxtTag.Text
+        Inizio = TxtTag.SelectionStart
+        Fine = Inizio
+        While Inizio > 0 AndAlso Testo(Inizio - 1) <> ","c AndAlso Testo(Inizio - 1) <> ";"c
+            Inizio -= 1
+        End While
+        While Fine < Testo.Length AndAlso Testo(Fine) <> ","c AndAlso Testo(Fine) <> ";"c
+            Fine += 1
+        End While
+    End Sub
+
+    Private Sub TxtTag_TextChanged(sender As Object, e As EventArgs) Handles TxtTag.TextChanged
+        If Not InModifica OrElse AggiornamentoTag OrElse Not TxtTag.Focused Then Return
+        Dim Inizio As Integer
+        Dim Fine As Integer
+        LimitiTag(Inizio, Fine)
+        Dim Cerca As String = TxtTag.Text.Substring(Inizio, Fine - Inizio).Trim()
+        SuggerimentiTag.Items.Clear()
+        If Cerca.Length >= 2 Then
+            For Each Coppia In DizionarioTag()
+                If Coppia.Key.Contains(Cerca, StringComparison.OrdinalIgnoreCase) AndAlso Not String.Equals(Coppia.Key, Cerca, StringComparison.OrdinalIgnoreCase) Then
+                    SuggerimentiTag.Items.Add(Coppia.Key)
+                End If
+            Next
+        End If
+        SuggerimentiTag.Visible = SuggerimentiTag.Items.Count > 0
+        If SuggerimentiTag.Visible Then
+            SuggerimentiTag.BringToFront()
+            SuggerimentiTag.SelectedIndex = 0
+        End If
+    End Sub
+
+    Private Sub TxtTag_KeyDown(sender As Object, e As KeyEventArgs) Handles TxtTag.KeyDown
+        If Not SuggerimentiTag.Visible Then Return
+        Select Case e.KeyCode
+            Case Keys.Down
+                SuggerimentiTag.SelectedIndex = Math.Min(SuggerimentiTag.Items.Count - 1, SuggerimentiTag.SelectedIndex + 1)
+            Case Keys.Up
+                SuggerimentiTag.SelectedIndex = Math.Max(0, SuggerimentiTag.SelectedIndex - 1)
+            Case Keys.Enter
+                ApplicaSuggerimento()
+            Case Keys.Escape
+                SuggerimentiTag.Visible = False
+            Case Else
+                Return
+        End Select
+        e.SuppressKeyPress = True
+    End Sub
+
+    Private Sub SuggerimentiTag_KeyDown(sender As Object, e As KeyEventArgs)
+        If e.KeyCode = Keys.Enter Then
+            ApplicaSuggerimento()
+            e.SuppressKeyPress = True
+        ElseIf e.KeyCode = Keys.Escape Then
+            SuggerimentiTag.Visible = False
+            TxtTag.Focus()
+            e.SuppressKeyPress = True
+        End If
+    End Sub
+
+    Private Sub ApplicaSuggerimento()
+        If Not InModifica OrElse SuggerimentiTag.SelectedItem Is Nothing Then Return
+        Dim Inizio As Integer
+        Dim Fine As Integer
+        LimitiTag(Inizio, Fine)
+        Dim T As String = CStr(SuggerimentiTag.SelectedItem)
+        Dim Prima As String = TxtTag.Text.Substring(0, Inizio)
+        Dim Dopo As String = TxtTag.Text.Substring(Fine)
+        If Dopo = "" Then Dopo = ";"
+        AggiornamentoTag = True
+        Try
+            TxtTag.Text = Prima & T & Dopo
+            TxtTag.Focus()
+            TxtTag.SelectionStart = Math.Min(TxtTag.TextLength, Prima.Length + T.Length + 1)
+            SuggerimentiTag.Visible = False
+        Finally
+            AggiornamentoTag = False
+        End Try
+    End Sub
+
+    Private Sub ApriElencoTag(sender As Object, e As EventArgs)
+        If Not InModifica Then Return
+        SuggerimentiTag.Visible = False
+        Dim Tags = DizionarioTag()
+        Using Finestra As New Form With {.Text = "Tag utilizzati", .Size = New Size(380, 450), .StartPosition = FormStartPosition.CenterParent}
+            Dim Cerca As New TextBox With {.Location = New Point(12, 12), .Width = 340, .CharacterCasing = CharacterCasing.Upper}
+            Dim Lista As New ListBox With {.Location = New Point(12, 44), .Size = New Size(340, 340)}
+            Dim Aggiorna As Action = Sub()
+                                         Lista.Items.Clear()
+                                         For Each Coppia In Tags
+                                             If Coppia.Key.Contains(Cerca.Text.Trim(), StringComparison.OrdinalIgnoreCase) Then Lista.Items.Add(Coppia.Key & "  (" & Coppia.Value.ToString() & ")")
+                                         Next
+                                     End Sub
+            Dim Scelto As String = Nothing
+            Dim Scegli As Action = Sub()
+                                       If Lista.SelectedItem Is Nothing Then Return
+                                       Dim Voce As String = CStr(Lista.SelectedItem)
+                                       Scelto = Voce.Substring(0, Voce.LastIndexOf("  (", StringComparison.Ordinal))
+                                       Finestra.DialogResult = DialogResult.OK
+                                   End Sub
+            AddHandler Cerca.TextChanged, Sub() Aggiorna()
+            AddHandler Lista.DoubleClick, Sub() Scegli()
+            AddHandler Lista.KeyDown, Sub(o, args)
+                                          If args.KeyCode = Keys.Enter Then Scegli()
+                                      End Sub
+            Finestra.Controls.Add(Cerca)
+            Finestra.Controls.Add(Lista)
+            Aggiorna()
+            If Finestra.ShowDialog(Me) = DialogResult.OK AndAlso Scelto IsNot Nothing Then
+                Dim Attuali = SeparaTag(TxtTag.Text)
+                If Not Attuali.Contains(Scelto) Then Attuali.Add(Scelto)
+                AggiornamentoTag = True
+                Try
+                    TxtTag.Text = String.Join(";", Attuali) & ";"
+                    TxtTag.Focus()
+                    TxtTag.SelectionStart = TxtTag.TextLength
+                Finally
+                    AggiornamentoTag = False
+                End Try
+            End If
+        End Using
+    End Sub
+
     Private Sub ImpostaModifica(Attiva As Boolean)
         InModifica = Attiva
+        SuggerimentiTag.Visible = False
+        ElencoTag.Enabled = Attiva
         PnlDettaglio.BackColor = If(Attiva, Color.LightYellow, Color.White)
         TxtTitolo.ReadOnly = Not Attiva
         TxtTag.ReadOnly = Not Attiva
@@ -435,16 +605,23 @@ Public Class Form1
             Return
         End If
 
+        Dim TagNormalizzati As String = String.Join(";", SeparaTag(TxtTag.Text))
+        Dim Esistenti = DizionarioTag()
+        Dim Nuovi As New List(Of String)
+        For Each T As String In SeparaTag(TagNormalizzati)
+            If Not Esistenti.ContainsKey(T) Then Nuovi.Add(T)
+        Next
+        If Nuovi.Count > 0 AndAlso MessageBox.Show("Creare i nuovi tag?" & Environment.NewLine & String.Join(Environment.NewLine, Nuovi), "Nuovi tag", MessageBoxButtons.YesNo, MessageBoxIcon.Question) <> DialogResult.Yes Then Return
         Dim Riga As DataRow = RigaCorrente
         Try
-            Riga("PICTURES") = SalvaCartella(Convert.ToInt64(Riga("ID")), Titolo, TxtTag.Text, TxtNote.Text, ChkCatalogato.Checked, Miniature)
+            Riga("PICTURES") = SalvaCartella(Convert.ToInt64(Riga("ID")), Titolo, TagNormalizzati, TxtNote.Text, ChkCatalogato.Checked, Miniature)
         Catch ex As Exception
             MessageBox.Show(ex.Message)
             Return
         End Try
 
         Riga("TITOLO") = Titolo
-        Riga("TAG") = TxtTag.Text
+        Riga("TAG") = TagNormalizzati
         Riga("NOTE") = TxtNote.Text
         Riga("CATALOGATO") = If(ChkCatalogato.Checked, 1, 0)
 
