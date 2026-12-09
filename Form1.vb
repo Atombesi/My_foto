@@ -264,18 +264,16 @@ Public Class Form1
 
     Private Sub ApriFotoOriginale(sender As Object, e As EventArgs)
         Dim Foto As PictureBox = DirectCast(sender, PictureBox)
-        ' Visualizzazione interna: nessun programma esterno e nessuna scrittura.
+        Dim NomeFile As String = CStr(Foto.Tag)
+
         Try
-            Using Flusso As New FileStream(CStr(Foto.Tag), FileMode.Open, FileAccess.Read, FileShare.Read)
-                Using Originale As Image = Image.FromStream(Flusso)
-                    Using Finestra As New Form With {.Text = Path.GetFileName(CStr(Foto.Tag)), .WindowState = FormWindowState.Maximized}
-                        Using Anteprima As New PictureBox With {.Dock = DockStyle.Fill, .SizeMode = PictureBoxSizeMode.Zoom, .Image = Originale}
-                            Finestra.Controls.Add(Anteprima)
-                            Finestra.ShowDialog(Me)
-                            Anteprima.Image = Nothing
-                        End Using
-                    End Using
-                End Using
+            Dim Impostazioni As New System.Diagnostics.ProcessStartInfo With {
+                .FileName = NomeFile,
+                .UseShellExecute = True,
+                .WindowStyle = System.Diagnostics.ProcessWindowStyle.Maximized
+            }
+
+            Using Processo As System.Diagnostics.Process = System.Diagnostics.Process.Start(Impostazioni)
             End Using
         Catch ex As Exception
             MessageBox.Show(ex.Message)
