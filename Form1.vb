@@ -3,6 +3,7 @@ Imports System.Data
 Public Class Form1
     Private Sub Form1_Load(sender As Object, e As EventArgs) Handles MyBase.Load
         Try
+            VisualizzaDettaglio(Nothing)
             Read_ini()
             If Not String.IsNullOrWhiteSpace(Gbl_PathDatabase) Then
                 CaricaElenco()
@@ -99,9 +100,54 @@ Public Class Form1
 
         If MostraElenco Then
             BtnVisualizzazione.Text = "Mostra anni"
+            VisualizzaSelezioneElenco()
         Else
             BtnVisualizzazione.Text = "Mostra elenco"
+            VisualizzaDettaglio(TryCast(TrvCartelle.SelectedNode?.Tag, DataRow))
         End If
+
+    End Sub
+
+    Private Sub TrvCartelle_AfterSelect(sender As Object, e As TreeViewEventArgs) Handles TrvCartelle.AfterSelect
+        If Not TrvCartelle.Visible Then Return
+        VisualizzaDettaglio(TryCast(e.Node.Tag, DataRow))
+    End Sub
+
+    Private Sub DgvCartelle_SelectionChanged(sender As Object, e As EventArgs) Handles DgvCartelle.SelectionChanged
+        If Not DgvCartelle.Visible Then Return
+        VisualizzaSelezioneElenco()
+    End Sub
+
+    Private Sub VisualizzaSelezioneElenco()
+        Dim Riga As DataRow = Nothing
+
+        If DgvCartelle.CurrentRow IsNot Nothing Then
+            Dim Vista As DataRowView = TryCast(DgvCartelle.CurrentRow.DataBoundItem, DataRowView)
+            If Vista IsNot Nothing Then Riga = Vista.Row
+        End If
+
+        VisualizzaDettaglio(Riga)
+    End Sub
+
+    Private Sub VisualizzaDettaglio(Riga As DataRow)
+
+        If Riga Is Nothing Then
+            LblFolder.Text = ""
+            TxtTitolo.Clear()
+            TxtTag.Clear()
+            TxtNote.Clear()
+            ChkCatalogato.Checked = False
+            PnlDettaglio.Enabled = False
+            Return
+        End If
+
+        LblFolder.Text = Riga("FOLDER").ToString()
+        TxtTitolo.Text = Riga("TITOLO").ToString()
+        TxtTag.Text = Riga("TAG").ToString()
+        TxtNote.Text = Riga("NOTE").ToString()
+        ChkCatalogato.Checked = Not Riga.IsNull("CATALOGATO") AndAlso Convert.ToInt64(Riga("CATALOGATO")) = 1
+
+        PnlDettaglio.Enabled = True
 
     End Sub
 
