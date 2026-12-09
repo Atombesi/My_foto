@@ -52,6 +52,8 @@ Partial Class Form1
         ChkCatalogato = New CheckBox()
         BtnApriFolder = New Button()
         BtnSalva = New Button()
+        BtnEdit = New Button()
+        BtnAnnulla = New Button()
         PnlStato = New Panel()
         StatoCartelle = New Label()
         StatoFoto = New Label()
@@ -224,6 +226,8 @@ Partial Class Form1
         PnlDettaglio.Controls.Add(ChkCatalogato)
         PnlDettaglio.Controls.Add(BtnApriFolder)
         PnlDettaglio.Controls.Add(BtnSalva)
+        PnlDettaglio.Controls.Add(BtnEdit)
+        PnlDettaglio.Controls.Add(BtnAnnulla)
         PnlDettaglio.Location = New Point(633, 104)
         PnlDettaglio.Name = "PnlDettaglio"
         PnlDettaglio.Size = New Size(576, 696)
@@ -338,12 +342,24 @@ Partial Class Form1
         ' 
         ' BtnSalva
         ' 
-        BtnSalva.Location = New Point(310, 590)
+        BtnSalva.Location = New Point(400, 590)
         BtnSalva.Name = "BtnSalva"
         BtnSalva.Size = New Size(100, 34)
         BtnSalva.TabIndex = 13
         BtnSalva.Text = "Salva"
         BtnSalva.UseVisualStyleBackColor = True
+        BtnEdit.Location = New Point(310, 590)
+        BtnEdit.Name = "BtnEdit"
+        BtnEdit.Size = New Size(80, 34)
+        BtnEdit.Text = "Edit"
+        BtnEdit.TabIndex = 14
+        BtnEdit.UseVisualStyleBackColor = True
+        BtnAnnulla.Location = New Point(400, 630)
+        BtnAnnulla.Name = "BtnAnnulla"
+        BtnAnnulla.Size = New Size(100, 34)
+        BtnAnnulla.Text = "Annulla"
+        BtnAnnulla.TabIndex = 15
+        BtnAnnulla.UseVisualStyleBackColor = True
         ' 
         ' PnlStato
         ' 
@@ -432,6 +448,8 @@ Partial Class Form1
     Friend WithEvents ChkCatalogato As CheckBox
     Friend WithEvents BtnApriFolder As Button
     Friend WithEvents BtnSalva As Button
+    Friend WithEvents BtnEdit As Button
+    Friend WithEvents BtnAnnulla As Button
     Friend WithEvents PnlStato As Panel
     Friend WithEvents ColAnno As DataGridViewTextBoxColumn
     Friend WithEvents ColTitolo As DataGridViewTextBoxColumn
