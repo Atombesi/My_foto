@@ -35,6 +35,8 @@ Partial Class Form1
         Button1 = New Button()
         PnlElenco = New Panel()
         DgvCartelle = New DataGridView()
+        TrvCartelle = New TreeView()
+        BtnVisualizzazione = New Button()
         PnlDettaglio = New Panel()
         LblDettaglio = New Label()
         LblFolder = New Label()
@@ -166,7 +168,9 @@ Partial Class Form1
         ' PnlElenco
         ' 
         PnlElenco.BorderStyle = BorderStyle.FixedSingle
+        PnlElenco.Controls.Add(TrvCartelle)
         PnlElenco.Controls.Add(DgvCartelle)
+        PnlElenco.Controls.Add(BtnVisualizzazione)
         PnlElenco.Location = New Point(12, 104)
         PnlElenco.Name = "PnlElenco"
         PnlElenco.Size = New Size(613, 696)
@@ -178,14 +182,28 @@ Partial Class Form1
         DgvCartelle.AllowUserToDeleteRows = False
         DgvCartelle.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill
         DgvCartelle.BackgroundColor = Color.White
-        DgvCartelle.Location = New Point(4, 4)
+        DgvCartelle.Location = New Point(4, 42)
         DgvCartelle.MultiSelect = False
         DgvCartelle.Name = "DgvCartelle"
         DgvCartelle.ReadOnly = True
         DgvCartelle.RowHeadersVisible = False
         DgvCartelle.SelectionMode = DataGridViewSelectionMode.FullRowSelect
-        DgvCartelle.Size = New Size(601, 686)
+        DgvCartelle.Size = New Size(601, 648)
         DgvCartelle.TabIndex = 0
+        DgvCartelle.Visible = False
+        ' TrvCartelle
+        TrvCartelle.Location = New Point(4, 42)
+        TrvCartelle.Name = "TrvCartelle"
+        TrvCartelle.Size = New Size(601, 648)
+        TrvCartelle.TabIndex = 1
+        TrvCartelle.HideSelection = False
+        ' BtnVisualizzazione
+        BtnVisualizzazione.Location = New Point(4, 4)
+        BtnVisualizzazione.Name = "BtnVisualizzazione"
+        BtnVisualizzazione.Size = New Size(160, 32)
+        BtnVisualizzazione.TabIndex = 2
+        BtnVisualizzazione.Text = "Mostra elenco"
+        BtnVisualizzazione.UseVisualStyleBackColor = True
         ' 
         ' PnlDettaglio
         ' 
@@ -397,6 +415,8 @@ Partial Class Form1
     Friend WithEvents Button1 As Button
     Friend WithEvents PnlElenco As Panel
     Friend WithEvents DgvCartelle As DataGridView
+    Friend WithEvents TrvCartelle As TreeView
+    Friend WithEvents BtnVisualizzazione As Button
     Friend WithEvents PnlDettaglio As Panel
     Friend WithEvents LblDettaglio As Label
     Friend WithEvents LblFolder As Label
