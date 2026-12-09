@@ -74,6 +74,31 @@ Module Codice
 
     End Function
 
+    Public Sub SalvaCartella(ID As Long, Titolo As String, Tag As String, Note As String, Catalogato As Boolean)
+
+        Dim Impostazioni As New SqliteConnectionStringBuilder With {
+            .DataSource = Gbl_PathDatabase,
+            .Mode = SqliteOpenMode.ReadWrite
+        }
+
+        Using Connessione As New SqliteConnection(Impostazioni.ToString())
+            Connessione.Open()
+            Using Comando As SqliteCommand = Connessione.CreateCommand()
+                Comando.CommandText = "UPDATE MAIN SET TITOLO = @Titolo, TAG = @Tag, NOTE = @Note, CATALOGATO = @Catalogato WHERE ID = @ID"
+                Comando.Parameters.AddWithValue("@Titolo", Titolo)
+                Comando.Parameters.AddWithValue("@Tag", Tag)
+                Comando.Parameters.AddWithValue("@Note", Note)
+                Comando.Parameters.AddWithValue("@Catalogato", If(Catalogato, 1, 0))
+                Comando.Parameters.AddWithValue("@ID", ID)
+
+                If Comando.ExecuteNonQuery() <> 1 Then
+                    Throw New InvalidOperationException("Cartella non trovata nel database.")
+                End If
+            End Using
+        End Using
+
+    End Sub
+
     Private ReadOnly Estensioni As New HashSet(Of String)(
             StringComparer.OrdinalIgnoreCase) From {
             ".tif", ".tiff",
