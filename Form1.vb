@@ -26,6 +26,7 @@ Public Class Form1
 
         DgvCartelle.Columns.AddRange(ColAnno, ColTitolo, ColFoto, ColCatalogato)
         DgvCartelle.DataSource = Tabella
+        CaricaAlbero(Tabella)
 
         Dim TotFoto As Long = 0
         Dim TotCatalogate As Integer = 0
@@ -44,6 +45,63 @@ Public Class Form1
         StatoCartelle.Text = "Cartelle: " & Tabella.Rows.Count.ToString("N0")
         StatoFoto.Text = "Foto: " & TotFoto.ToString("N0")
         StatoCatalogate.Text = "Catalogate: " & TotCatalogate.ToString("N0")
+
+    End Sub
+
+    Private Sub CaricaAlbero(Tabella As DataTable)
+
+        TrvCartelle.BeginUpdate()
+        Try
+            TrvCartelle.Nodes.Clear()
+
+            Dim Anni As New Dictionary(Of Integer, TreeNode)
+
+            For Each Riga As DataRow In Tabella.Rows
+                Dim Anno As Integer = Convert.ToInt32(Riga("ANNO"))
+                Dim NodoAnno As TreeNode = Nothing
+
+                If Not Anni.TryGetValue(Anno, NodoAnno) Then
+                    NodoAnno = TrvCartelle.Nodes.Add(Anno.ToString())
+                    Anni.Add(Anno, NodoAnno)
+                End If
+
+                Dim TotFoto As Long = 0
+                If Not Riga.IsNull("TOT_FOTO") Then
+                    TotFoto = Convert.ToInt64(Riga("TOT_FOTO"))
+                End If
+
+                Dim Nodo As TreeNode = NodoAnno.Nodes.Add(Riga("TITOLO").ToString() &
+                                                          " (" & TotFoto.ToString("N0") & " foto)")
+                Nodo.Tag = Riga
+
+                If Not Riga.IsNull("CATALOGATO") AndAlso Convert.ToInt64(Riga("CATALOGATO")) = 1 Then
+                    Nodo.Text = "✓ " & Nodo.Text
+                End If
+            Next
+
+            For Each Coppia In Anni
+                Coppia.Value.Text = Coppia.Key.ToString() & " (" & Coppia.Value.Nodes.Count.ToString() & " cartelle)"
+            Next
+
+            TrvCartelle.CollapseAll()
+        Finally
+            TrvCartelle.EndUpdate()
+        End Try
+
+    End Sub
+
+    Private Sub BtnVisualizzazione_Click(sender As Object, e As EventArgs) Handles BtnVisualizzazione.Click
+
+        Dim MostraElenco As Boolean = TrvCartelle.Visible
+
+        TrvCartelle.Visible = Not MostraElenco
+        DgvCartelle.Visible = MostraElenco
+
+        If MostraElenco Then
+            BtnVisualizzazione.Text = "Mostra anni"
+        Else
+            BtnVisualizzazione.Text = "Mostra elenco"
+        End If
 
     End Sub
 
