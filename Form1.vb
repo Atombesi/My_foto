@@ -691,7 +691,7 @@ Public Class Form1
         LblZip.ForeColor = Color.DimGray
         If Riga.IsNull("ID_ZIP") Then
             LblZip.Text = Testo & "  ✗"
-            LblZip.ForeColor = Color.Firebrick
+            LblZip.ForeColor = Color.Red
             Return
         End If
 
@@ -711,7 +711,7 @@ Public Class Form1
                 LblZip.ForeColor = Color.DarkGoldenrod
             Case Else
                 LblZip.Text = Testo & "  ✗"
-                LblZip.ForeColor = Color.Firebrick
+                LblZip.ForeColor = Color.Red
         End Select
     End Sub
 
