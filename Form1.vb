@@ -638,6 +638,11 @@ Public Class Form1
 
     End Sub
 
+    Private Function AppartieneRamoCell(Riga As DataRow) As Boolean
+        Dim PartiFolder As String() = Riga("FOLDER").ToString().Split(New Char() {"\"c, "/"c}, StringSplitOptions.RemoveEmptyEntries)
+        Return PartiFolder.Length >= 2 AndAlso String.Equals(PartiFolder(1), "CELL", StringComparison.OrdinalIgnoreCase)
+    End Function
+
     Private Sub CaricaAlbero(Righe As IEnumerable(Of DataRow))
 
         TrvCartelle.BeginUpdate()
@@ -661,7 +666,7 @@ Public Class Form1
                     TotFoto = Convert.ToInt64(Riga("TOT_FOTO"))
                 End If
 
-                Dim Nodo As TreeNode = NodoAnno.Nodes.Add(Riga("TITOLO").ToString() &
+                Dim Nodo As TreeNode = NodoAnno.Nodes.Add(Riga("TITOLO").ToString() & If(AppartieneRamoCell(Riga), " ᶜ", "") &
                                                           " (" & TotFoto.ToString("N0") & " foto)")
                 Nodo.Tag = Riga
 
@@ -1245,9 +1250,7 @@ Public Class Form1
         End If
 
         Dim TagsSalvataggio As List(Of String) = SeparaTag(TxtTag.Text)
-        Dim PartiFolder As String() = RigaCorrente("FOLDER").ToString().Split(New Char() {"\"c, "/"c}, StringSplitOptions.RemoveEmptyEntries)
-        Dim CellAutomatico As Boolean = ChkCatalogato.Checked AndAlso PartiFolder.Length >= 2 AndAlso
-            String.Equals(PartiFolder(1), "CELL", StringComparison.OrdinalIgnoreCase)
+        Dim CellAutomatico As Boolean = ChkCatalogato.Checked AndAlso AppartieneRamoCell(RigaCorrente)
         If CellAutomatico AndAlso Not TagsSalvataggio.Contains("CELL") Then TagsSalvataggio.Add("CELL")
         Dim TagNormalizzati As String = String.Join(";", TagsSalvataggio)
         Dim Esistenti = DizionarioTag()
@@ -1275,7 +1278,7 @@ Public Class Form1
         For Each NodoAnno As TreeNode In TrvCartelle.Nodes
             For Each Nodo As TreeNode In NodoAnno.Nodes
                 If Object.ReferenceEquals(Nodo.Tag, Riga) Then
-                    Nodo.Text = If(ChkCatalogato.Checked, "✓ ", "") & Titolo & " (" & TotFoto.ToString("N0") & " foto)"
+                    Nodo.Text = If(ChkCatalogato.Checked, "✓ ", "") & Titolo & If(AppartieneRamoCell(Riga), " ᶜ", "") & " (" & TotFoto.ToString("N0") & " foto)"
                     Exit For
                 End If
             Next
