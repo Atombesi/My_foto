@@ -81,6 +81,7 @@ Public Class Form1
             CollegaColoriFuoco(Me)
             VisualizzaDettaglio(Nothing)
             Read_ini()
+            AggiornaDimensioneArchivio()
             CaricaPreferenzeVisualizzazione()
             If Not String.IsNullOrWhiteSpace(Gbl_PathDatabase) Then
                 CaricaElenco()
@@ -89,6 +90,41 @@ Public Class Form1
             MessageBox.Show(ex.Message)
         End Try
     End Sub
+
+    Private VersioneDimensioneArchivio As Integer
+
+    Private Async Sub AggiornaDimensioneArchivio()
+        VersioneDimensioneArchivio += 1
+        Dim Versione As Integer = VersioneDimensioneArchivio
+        Dim Radice As String = Gbl_PathArchivio
+        StatoDimensione.Text = "Spazio archivio: calcolo..."
+        Try
+            Dim Bytes As Long = Await Task.Run(Function() CalcolaDimensioneArchivio(Radice))
+            If IsDisposed OrElse Disposing OrElse Versione <> VersioneDimensioneArchivio Then Return
+            StatoDimensione.Text = "Spazio archivio: " & (Bytes / 1000000000.0).ToString("N2") & " GB"
+        Catch ex As Exception
+            If IsDisposed OrElse Disposing OrElse Versione <> VersioneDimensioneArchivio Then Return
+            StatoDimensione.Text = "Spazio archivio: non disponibile"
+        End Try
+    End Sub
+
+    Private Shared Function CalcolaDimensioneArchivio(Radice As String) As Long
+        If String.IsNullOrWhiteSpace(Radice) OrElse Not Directory.Exists(Radice) Then Throw New DirectoryNotFoundException(Radice)
+        Dim Totale As Long = 0
+        Dim Cartelle As New Stack(Of String)
+        Cartelle.Push(Radice)
+        While Cartelle.Count > 0
+            Dim Cartella As String = Cartelle.Pop()
+            For Each Nome As String In Directory.EnumerateFiles(Cartella)
+                Dim Info As New FileInfo(Nome)
+                If (Info.Attributes And FileAttributes.ReparsePoint) = 0 Then Totale += Info.Length
+            Next
+            For Each Sotto As String In Directory.EnumerateDirectories(Cartella)
+                If (File.GetAttributes(Sotto) And FileAttributes.ReparsePoint) = 0 Then Cartelle.Push(Sotto)
+            Next
+        End While
+        Return Totale
+    End Function
 
     Private Sub CaricaElenco()
 
@@ -232,7 +268,10 @@ Public Class Form1
             Dim Anno As Integer = If(RigaCorrente Is Nothing, 0, Convert.ToInt32(RigaCorrente("ANNO")))
             Using F As New Form_AllineaDatabase(Anno)
                 F.ShowDialog(Me)
-                If F.ModificheApplicate Then CaricaElenco()
+                If F.ModificheApplicate Then
+                    AggiornaDimensioneArchivio()
+                    CaricaElenco()
+                End If
             End Using
         Catch ex As Exception
             MessageBox.Show(ex.Message)
