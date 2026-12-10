@@ -439,6 +439,10 @@ Public Class Form1
             Righe.Add(R)
             IDs.Add(Convert.ToInt64(R("ID")).ToString(System.Globalization.CultureInfo.InvariantCulture))
         Next
+        Dim RicercaAttiva As Boolean = Inclusi.Count > 0 OrElse Esclusi.Count > 0 OrElse
+            (Advanced.Checked AndAlso Periodo.Checked) OrElse
+            (Advanced.Checked AndAlso NoteFiltro.Checked AndAlso TestoNote.Text.Trim() <> "")
+        Dim PrimaRiga As DataRow = Nothing
         AggiornaFiltri = True
         Try
             Vista.RowFilter = If(IDs.Count = 0, "1 = 0", "ID IN (" & String.Join(",", IDs) & ")")
@@ -447,10 +451,25 @@ Public Class Form1
             DgvCartelle.CurrentCell = Nothing
             CaricaAlbero(Righe)
             ContaRisultati(Righe)
+            If RicercaAttiva AndAlso Righe.Count > 0 Then
+                TrvCartelle.ExpandAll()
+                Dim PrimoNodo As TreeNode = TrvCartelle.Nodes(0).Nodes(0)
+                TrvCartelle.SelectedNode = PrimoNodo
+                PrimoNodo.EnsureVisible()
+                PrimaRiga = DirectCast(PrimoNodo.Tag, DataRow)
+                For Each RigaGriglia As DataGridViewRow In DgvCartelle.Rows
+                    Dim RigaVista As DataRowView = TryCast(RigaGriglia.DataBoundItem, DataRowView)
+                    If RigaVista IsNot Nothing AndAlso RigaVista.Row Is PrimaRiga Then
+                        DgvCartelle.CurrentCell = RigaGriglia.Cells(0)
+                        RigaGriglia.Selected = True
+                        Exit For
+                    End If
+                Next
+            End If
         Finally
             AggiornaFiltri = False
         End Try
-        VisualizzaDettaglio(Nothing)
+        VisualizzaDettaglio(PrimaRiga)
     End Sub
 
     Private Sub ContaRisultati(Righe As List(Of DataRow))
