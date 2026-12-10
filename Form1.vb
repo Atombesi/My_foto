@@ -11,6 +11,11 @@ Public Class Form1
     Private CampoRicercaAttivo As TextBox
     Private BloccoSuggerimentiRicerca As Boolean
     Private ReadOnly ColoriFuoco As New Dictionary(Of TextBox, Color)
+    Private ReadOnly NascondiCell As New CheckBox()
+    Private ReadOnly AnniCrescenti As New CheckBox()
+    Private ReadOnly SoloDaCatalogare As New CheckBox()
+    Private ReadOnly MenuArchivio As New ToolStripMenuItem("Archivio")
+    Private PreferenzeCaricate As Boolean
     Private ArchivioCompleto As DataTable
     Private AggiornaFiltri As Boolean
     Private ReadOnly TagInclusi As New CheckedListBox()
@@ -46,10 +51,12 @@ Public Class Form1
     Private Sub Form1_Load(sender As Object, e As EventArgs) Handles MyBase.Load
         Try
             InizializzaTag()
+            InizializzaMenu()
             InizializzaFiltri()
             CollegaColoriFuoco(Me)
             VisualizzaDettaglio(Nothing)
             Read_ini()
+            CaricaPreferenzeVisualizzazione()
             If Not String.IsNullOrWhiteSpace(Gbl_PathDatabase) Then
                 CaricaElenco()
             End If
@@ -76,6 +83,51 @@ Public Class Form1
         ApplicaFiltri()
     End Sub
 
+    Private Sub InizializzaMenu()
+        Dim Barra As New MenuStrip With {.Dock = DockStyle.None, .Location = New Point(0, 0), .Width = ClientSize.Width}
+        Dim Scansione As New ToolStripMenuItem("Scansiona archivio")
+        Dim Esci As New ToolStripMenuItem("Esci")
+        AddHandler Scansione.Click, AddressOf Button1_Click
+        AddHandler Esci.Click, Sub() Close()
+        MenuArchivio.DropDownItems.AddRange(New ToolStripItem() {Scansione, Esci})
+        Dim Visualizzazione As New ToolStripMenuItem("Visualizzazione")
+        Dim Espandi As New ToolStripMenuItem("Espandi albero")
+        Dim Comprimi As New ToolStripMenuItem("Comprimi albero")
+        AddHandler Espandi.Click, Sub() TrvCartelle.ExpandAll()
+        AddHandler Comprimi.Click, Sub() TrvCartelle.CollapseAll()
+        Visualizzazione.DropDownItems.AddRange(New ToolStripItem() {Espandi, Comprimi})
+        Barra.Items.AddRange(New ToolStripItem() {MenuArchivio, Visualizzazione})
+        Controls.Add(Barra)
+        MainMenuStrip = Barra
+        Barra.BringToFront()
+        Dim Delta As Integer = Barra.Height
+        For Each C As Control In New Control() {PnlFiltri, PnlElenco, PnlDettaglio, PnlFoto, PnlStato}
+            C.Top += Delta
+        Next
+        ClientSize = New Size(ClientSize.Width, ClientSize.Height + Delta)
+    End Sub
+
+    Private Sub CaricaPreferenzeVisualizzazione()
+        Dim FileINI As String = Path.Combine(Gbl_app_path, "My_foto.ini")
+        NascondiCell.Checked = ReadINIString(FileINI, "VISUALIZZAZIONE", "NASCONDI_CELL", "0") = "1"
+        AnniCrescenti.Checked = ReadINIString(FileINI, "VISUALIZZAZIONE", "ANNI_CRESCENTI", "0") = "1"
+        SoloDaCatalogare.Checked = ReadINIString(FileINI, "VISUALIZZAZIONE", "SOLO_DA_CATALOGARE", "0") = "1"
+        PreferenzeCaricate = True
+    End Sub
+
+    Private Sub PreferenzeVisualizzazioneChanged(sender As Object, e As EventArgs)
+        If Not PreferenzeCaricate Then Return
+        Try
+            Dim FileINI As String = Path.Combine(Gbl_app_path, "My_foto.ini")
+            WriteINIString(FileINI, "VISUALIZZAZIONE", "NASCONDI_CELL", If(NascondiCell.Checked, "1", "0"), True)
+            WriteINIString(FileINI, "VISUALIZZAZIONE", "ANNI_CRESCENTI", If(AnniCrescenti.Checked, "1", "0"), True)
+            WriteINIString(FileINI, "VISUALIZZAZIONE", "SOLO_DA_CATALOGARE", If(SoloDaCatalogare.Checked, "1", "0"), True)
+        Catch ex As Exception
+            MessageBox.Show(ex.Message)
+        End Try
+        ApplicaFiltri(True)
+    End Sub
+
     Private Sub InizializzaFiltri()
         AltezzaBase = ClientSize.Height
         AltezzaFiltriBase = PnlFiltri.Height
@@ -98,8 +150,16 @@ Public Class Form1
         Advanced.SetBounds(850, 8, 110, 25)
         ResetFiltri.Text = "Azzera filtri"
         ResetFiltri.SetBounds(850, 35, 110, 28)
-        Button1.Location = New Point(980, 35)
-        Button1.Visible = True
+        NascondiCell.Text = "Nascondi CELL"
+        AnniCrescenti.Text = "Anni crescenti"
+        SoloDaCatalogare.Text = "Solo da catalogare"
+        NascondiCell.SetBounds(980, 4, 205, 24)
+        AnniCrescenti.SetBounds(980, 28, 205, 24)
+        SoloDaCatalogare.SetBounds(980, 52, 205, 24)
+        PnlFiltri.Controls.AddRange(New Control() {NascondiCell, AnniCrescenti, SoloDaCatalogare})
+        For Each C As CheckBox In New CheckBox() {NascondiCell, AnniCrescenti, SoloDaCatalogare}
+            AddHandler C.CheckedChanged, AddressOf PreferenzeVisualizzazioneChanged
+        Next
         Periodo.Text = "Periodo dal"
         Periodo.SetBounds(8, AltezzaFiltriBase + 4, 105, 25)
         Dal.SetBounds(115, AltezzaFiltriBase + 4, 80, 25)
@@ -418,10 +478,29 @@ Public Class Form1
         If AggiornaFiltri OrElse InModifica OrElse ArchivioCompleto Is Nothing Then Return
         Dim AnniEspansi As New HashSet(Of Integer)
         Dim IDSelezionato As Long = -1
+        Dim AnnoSelezionato As Integer = -1
+        Dim Successivi As New List(Of Long)
+        Dim Precedenti As New List(Of Long)
         Dim AnnoSuperiore As Integer = -1
         Dim IDSuperiore As Long = -1
         If MantieniPosizione Then
-            If RigaCorrente IsNot Nothing Then IDSelezionato = Convert.ToInt64(RigaCorrente("ID"))
+            If RigaCorrente IsNot Nothing Then
+                IDSelezionato = Convert.ToInt64(RigaCorrente("ID"))
+                AnnoSelezionato = Convert.ToInt32(RigaCorrente("ANNO"))
+                Dim Trovato As Boolean = False
+                For Each N As TreeNode In TrvCartelle.Nodes
+                    For Each Figlio As TreeNode In N.Nodes
+                        Dim ID As Long = Convert.ToInt64(DirectCast(Figlio.Tag, DataRow)("ID"))
+                        If ID = IDSelezionato Then
+                            Trovato = True
+                        ElseIf Trovato Then
+                            Successivi.Add(ID)
+                        Else
+                            Precedenti.Insert(0, ID)
+                        End If
+                    Next
+                Next
+            End If
             For Each N As TreeNode In TrvCartelle.Nodes
                 If N.IsExpanded Then AnniEspansi.Add(Convert.ToInt32(N.Tag))
             Next
@@ -439,6 +518,8 @@ Public Class Form1
         Dim Vista As DataView = ArchivioCompleto.DefaultView
         Dim IDs As New List(Of String)
         For Each R As DataRow In ArchivioCompleto.Rows
+            If NascondiCell.Checked AndAlso String.Equals(R("ORIGINE").ToString(), "CELL", StringComparison.OrdinalIgnoreCase) Then Continue For
+            If SoloDaCatalogare.Checked AndAlso Not R.IsNull("CATALOGATO") AndAlso Convert.ToInt64(R("CATALOGATO")) = 1 Then Continue For
             Dim Tags As New HashSet(Of String)(SeparaTag(R("TAG").ToString()), StringComparer.Ordinal)
             If Inclusi.Count > 0 Then
                 If ModoOR.Checked Then
@@ -464,10 +545,15 @@ Public Class Form1
         Dim PrimaRiga As DataRow = Nothing
         AggiornaFiltri = True
         Try
+            Vista.Sort = If(AnniCrescenti.Checked, "ANNO ASC, TITOLO ASC", "ANNO DESC, TITOLO ASC")
             Vista.RowFilter = If(IDs.Count = 0, "1 = 0", "ID IN (" & String.Join(",", IDs) & ")")
             If DgvCartelle.DataSource IsNot Vista Then DgvCartelle.DataSource = Vista
             DgvCartelle.ClearSelection()
             DgvCartelle.CurrentCell = Nothing
+            Righe.Clear()
+            For Each RV As DataRowView In Vista
+                Righe.Add(RV.Row)
+            Next
             CaricaAlbero(Righe)
             ContaRisultati(Righe)
             Dim NodoScelto As TreeNode = Nothing
@@ -486,6 +572,29 @@ Public Class Form1
             ElseIf RicercaAttiva AndAlso Righe.Count > 0 Then
                 TrvCartelle.ExpandAll()
                 NodoScelto = TrvCartelle.Nodes(0).Nodes(0)
+            End If
+            If MantieniPosizione AndAlso NodoScelto Is Nothing AndAlso IDSelezionato >= 0 AndAlso SoloDaCatalogare.Checked Then
+                Dim Nodi As New Dictionary(Of Long, TreeNode)
+                For Each N As TreeNode In TrvCartelle.Nodes
+                    For Each Figlio As TreeNode In N.Nodes
+                        Nodi.Add(Convert.ToInt64(DirectCast(Figlio.Tag, DataRow)("ID")), Figlio)
+                    Next
+                Next
+                Dim Candidati As New List(Of Long)(Successivi)
+                Candidati.AddRange(Precedenti)
+                For Each ID As Long In Candidati
+                    Dim N As TreeNode = Nothing
+                    If Nodi.TryGetValue(ID, N) AndAlso Convert.ToInt32(N.Parent.Tag) = AnnoSelezionato Then
+                        NodoScelto = N
+                        Exit For
+                    End If
+                Next
+                If NodoScelto Is Nothing Then
+                    For Each ID As Long In Candidati
+                        If Nodi.TryGetValue(ID, NodoScelto) Then Exit For
+                    Next
+                End If
+                If NodoScelto Is Nothing AndAlso TrvCartelle.Nodes.Count > 0 Then NodoScelto = TrvCartelle.Nodes(0).Nodes(0)
             End If
             If NodoScelto IsNot Nothing Then
                 TrvCartelle.SelectedNode = NodoScelto
@@ -1112,6 +1221,7 @@ Public Class Form1
         FlpMiniature.Height = 158
         PnlElenco.Enabled = Not Attiva
         PnlFiltri.Enabled = Not Attiva
+        If MainMenuStrip IsNot Nothing Then MainMenuStrip.Enabled = Not Attiva
     End Sub
 
     Private Sub BtnEdit_Click(sender As Object, e As EventArgs) Handles BtnEdit.Click
