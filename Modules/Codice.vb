@@ -11,6 +11,9 @@ Module Codice
     Public Gbl_MaxPictures As Integer = 5
     Public Gbl_PictureSize As Integer = 100
     Public Gbl_PictureQuality As Integer = 80
+    Public Gbl_PathMiniature As String
+    Public Gbl_MiniatureSize As Integer = 200
+    Public Gbl_MiniatureQuality As Integer = 80
 
     Public Sub Read_ini()
 
@@ -43,6 +46,10 @@ Module Codice
         Gbl_MaxPictures = LeggiInteroINI(FileINI, K, "MAX_PICTURES", 5, 0, Integer.MaxValue)
         Gbl_PictureSize = LeggiInteroINI(FileINI, K, "PICTURE_SIZE", 100, 1, 4096)
         Gbl_PictureQuality = LeggiInteroINI(FileINI, K, "PICTURE_QUALITY", 80, 1, 100)
+
+        Gbl_PathMiniature = ReadINIString(FileINI, "MINIATURE", "PATH", Path.Combine(Gbl_app_path, "Miniature"))
+        Gbl_MiniatureSize = LeggiInteroINI(FileINI, "MINIATURE", "SIZE", 200, 1, 4096)
+        Gbl_MiniatureQuality = LeggiInteroINI(FileINI, "MINIATURE", "QUALITY", 80, 1, 100)
 
         If String.IsNullOrWhiteSpace(Gbl_PathDatabase) OrElse
            String.IsNullOrWhiteSpace(Gbl_PathArchivio) Then
