@@ -14,6 +14,7 @@ Module Codice
     Public Gbl_PathMiniature As String
     Public Gbl_MiniatureSize As Integer = 200
     Public Gbl_MiniatureQuality As Integer = 80
+    Public Gbl_MiniatureExcludeExtensions As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase) From {".psd"}
 
     Public Sub Read_ini()
 
@@ -50,6 +51,12 @@ Module Codice
         Gbl_PathMiniature = ReadINIString(FileINI, "MINIATURE", "PATH", Path.Combine(Gbl_app_path, "Miniature"))
         Gbl_MiniatureSize = LeggiInteroINI(FileINI, "MINIATURE", "SIZE", 200, 1, 4096)
         Gbl_MiniatureQuality = LeggiInteroINI(FileINI, "MINIATURE", "QUALITY", 80, 1, 100)
+        Dim Escluse As String = ReadINIString(FileINI, "MINIATURE", "EXCLUDE_EXTENSIONS", "PSD")
+        Gbl_MiniatureExcludeExtensions.Clear()
+        For Each Voce As String In Escluse.Split(New Char() {";"c, ","c}, StringSplitOptions.RemoveEmptyEntries)
+            Dim Estensione As String = Voce.Trim().TrimStart("."c)
+            If Estensione <> "" Then Gbl_MiniatureExcludeExtensions.Add("." & Estensione)
+        Next
 
         If String.IsNullOrWhiteSpace(Gbl_PathDatabase) OrElse
            String.IsNullOrWhiteSpace(Gbl_PathArchivio) Then
