@@ -68,6 +68,7 @@ Partial Class Form1
         FlpMiniature = New FlowLayoutPanel()
         ChkCatalogato = New CheckBox()
         LblZip = New Label()
+        BtnCreaZip = New Button()
         BtnSalva = New Button()
         BtnEdit = New Button()
         BtnAnnulla = New Button()
@@ -389,6 +390,7 @@ Partial Class Form1
         PnlDettaglio.Controls.Add(FlpMiniature)
         PnlDettaglio.Controls.Add(ChkCatalogato)
         PnlDettaglio.Controls.Add(LblZip)
+        PnlDettaglio.Controls.Add(BtnCreaZip)
         PnlDettaglio.Controls.Add(BtnSalva)
         PnlDettaglio.Controls.Add(BtnEdit)
         PnlDettaglio.Controls.Add(BtnAnnulla)
@@ -493,7 +495,12 @@ Partial Class Form1
         LblZip.Font = New Font(LblZip.Font, FontStyle.Bold)
         LblZip.Location = New Point(189, 18)
         LblZip.Name = "LblZip"
-        LblZip.Size = New Size(147, 18)
+        LblZip.Size = New Size(115, 18)
+        BtnCreaZip.Location = New Point(306, 12)
+        BtnCreaZip.Size = New Size(30, 28)
+        BtnCreaZip.Name = "BtnCreaZip"
+        BtnCreaZip.Text = "↻"
+        BtnCreaZip.UseVisualStyleBackColor = True
         LblZip.TabIndex = 19
         LblZip.TextAlign = ContentAlignment.MiddleLeft
         ' 
@@ -661,6 +668,7 @@ Partial Class Form1
     Friend WithEvents FlpMiniature As FlowLayoutPanel
     Friend WithEvents ChkCatalogato As CheckBox
     Friend WithEvents LblZip As Label
+    Friend WithEvents BtnCreaZip As Button
     Friend WithEvents BtnSalva As Button
     Friend WithEvents BtnEdit As Button
     Friend WithEvents BtnAnnulla As Button
