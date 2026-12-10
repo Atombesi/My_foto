@@ -67,6 +67,7 @@ Partial Class Form1
         LblMiniature = New Label()
         FlpMiniature = New FlowLayoutPanel()
         ChkCatalogato = New CheckBox()
+        LblZip = New Label()
         BtnSalva = New Button()
         BtnEdit = New Button()
         BtnAnnulla = New Button()
@@ -380,6 +381,7 @@ Partial Class Form1
         PnlDettaglio.Controls.Add(LblMiniature)
         PnlDettaglio.Controls.Add(FlpMiniature)
         PnlDettaglio.Controls.Add(ChkCatalogato)
+        PnlDettaglio.Controls.Add(LblZip)
         PnlDettaglio.Controls.Add(BtnSalva)
         PnlDettaglio.Controls.Add(BtnEdit)
         PnlDettaglio.Controls.Add(BtnAnnulla)
@@ -477,6 +479,12 @@ Partial Class Form1
         ChkCatalogato.Size = New Size(150, 28)
         ChkCatalogato.TabIndex = 11
         ChkCatalogato.Text = "Catalogato"
+        LblZip.Location = New Point(165, 560)
+        LblZip.Size = New Size(171, 28)
+        LblZip.Name = "LblZip"
+        LblZip.ForeColor = Color.Firebrick
+        LblZip.TextAlign = ContentAlignment.MiddleLeft
+        LblZip.Visible = False
         ' 
         ' BtnSalva
         ' 
@@ -641,6 +649,7 @@ Partial Class Form1
     Friend WithEvents LblMiniature As Label
     Friend WithEvents FlpMiniature As FlowLayoutPanel
     Friend WithEvents ChkCatalogato As CheckBox
+    Friend WithEvents LblZip As Label
     Friend WithEvents BtnSalva As Button
     Friend WithEvents BtnEdit As Button
     Friend WithEvents BtnAnnulla As Button
