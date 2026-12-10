@@ -815,8 +815,15 @@ Public Class Form1
     Private Sub VisualizzaDettaglio(Riga As DataRow)
 
         RigaCorrente = Riga
-        LblZip.Text = StatoZip(Riga)
-        LblZip.Visible = LblZip.Text <> ""
+        LblZip.Visible = Riga IsNot Nothing
+        If Riga IsNot Nothing Then
+            Dim Identificativo As String = If(Riga.IsNull("ID_ZIP"), "—", Riga("ID_ZIP").ToString())
+            Dim Presente As Boolean = StatoZip(Riga) = ""
+            LblZip.Text = "ID_ZIP: " & Identificativo & "  ●"
+            LblZip.ForeColor = If(Presente, Color.ForestGreen, Color.Firebrick)
+        Else
+            LblZip.Text = ""
+        End If
         ImpostaModifica(False)
         Miniature.Clear()
         MiniatureCaricate = False
