@@ -47,6 +47,7 @@ Partial Class Form1
         Scansione = New ToolStripMenuItem()
         CreaMiniature = New ToolStripMenuItem()
         VerificaZip = New ToolStripMenuItem()
+        AllineaDatabase = New ToolStripMenuItem()
         Esci = New ToolStripMenuItem()
         Visualizzazione = New ToolStripMenuItem()
         Espandi = New ToolStripMenuItem()
@@ -260,7 +261,7 @@ Partial Class Form1
         ' 
         ' MenuArchivio
         ' 
-        MenuArchivio.DropDownItems.AddRange(New ToolStripItem() {Scansione, CreaMiniature, VerificaZip, Esci})
+        MenuArchivio.DropDownItems.AddRange(New ToolStripItem() {Scansione, AllineaDatabase, CreaMiniature, VerificaZip, Esci})
         MenuArchivio.Name = "MenuArchivio"
         MenuArchivio.Size = New Size(63, 20)
         MenuArchivio.Text = "Archivio"
@@ -278,6 +279,8 @@ Partial Class Form1
         CreaMiniature.Text = "Crea miniature"
         VerificaZip.Name = "VerificaZip"
         VerificaZip.Text = "Verifica globale ZIP"
+        AllineaDatabase.Name = "AllineaDatabase"
+        AllineaDatabase.Text = "Allinea database"
         ' 
         ' Esci
         ' 
@@ -650,6 +653,7 @@ Partial Class Form1
     Friend WithEvents Scansione As ToolStripMenuItem
     Friend WithEvents CreaMiniature As ToolStripMenuItem
     Friend WithEvents VerificaZip As ToolStripMenuItem
+    Friend WithEvents AllineaDatabase As ToolStripMenuItem
     Friend WithEvents Esci As ToolStripMenuItem
     Friend WithEvents Visualizzazione As ToolStripMenuItem
     Friend WithEvents Espandi As ToolStripMenuItem
