@@ -118,6 +118,7 @@ Public Class Form1
         AddHandler Scansione.Click, AddressOf Button1_Click
         AddHandler CreaMiniature.Click, AddressOf AvviaCreaMiniature
         AddHandler VerificaZip.Click, AddressOf AvviaVerificaZip
+        AddHandler AllineaDatabase.Click, AddressOf AvviaAllineamento
         AddHandler Esci.Click, Sub() Close()
         AddHandler Espandi.Click, Sub() TrvCartelle.ExpandAll()
         AddHandler Comprimi.Click, Sub() TrvCartelle.CollapseAll()
@@ -223,6 +224,18 @@ Public Class Form1
         Next
         Return Nothing
     End Function
+
+    Private Sub AvviaAllineamento(sender As Object, e As EventArgs)
+        If InModifica Then Return
+        Try
+            Dim Anno As Integer = If(RigaCorrente Is Nothing, 0, Convert.ToInt32(RigaCorrente("ANNO")))
+            Using F As New Form_AllineaDatabase(Anno)
+                F.ShowDialog(Me)
+            End Using
+        Catch ex As Exception
+            MessageBox.Show(ex.Message)
+        End Try
+    End Sub
 
     Private Sub AvviaVerificaZip(sender As Object, e As EventArgs)
         If InModifica Then Return
