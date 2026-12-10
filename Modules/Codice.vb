@@ -85,7 +85,7 @@ Module Codice
             Connessione.Open()
 
             Using Comando As SqliteCommand = Connessione.CreateCommand()
-                Comando.CommandText = "SELECT ID, ANNO, FOLDER, TITOLO, TOT_FOTO, TAG, NOTE, PICTURES, ULTIMA_SCANSIONE, CATALOGATO, PRESENTE, ORIGINE FROM MAIN ORDER BY ANNO DESC, TITOLO COLLATE NOCASE"
+                Comando.CommandText = "SELECT ID, ANNO, FOLDER, TITOLO, TOT_FOTO, TAG, NOTE, PICTURES, ULTIMA_SCANSIONE, CATALOGATO, PRESENTE, ORIGINE, ID_ZIP FROM MAIN ORDER BY ANNO DESC, TITOLO COLLATE NOCASE"
 
                 Using Lettore As SqliteDataReader = Comando.ExecuteReader()
                     Tabella.Load(Lettore)
