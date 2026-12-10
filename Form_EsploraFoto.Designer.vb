@@ -16,7 +16,7 @@ Partial Class Form_EsploraFoto
         components = New System.ComponentModel.Container()
         Griglia = New DataGridView()
         ColMiniatura = New DataGridViewImageColumn()
-        ColNome = New DataGridViewTextBoxColumn()
+        ColMiniatura2 = New DataGridViewImageColumn()
         PicFoto = New PictureBox()
         LblRicerca = New Label()
         LblStato = New Label()
@@ -38,16 +38,18 @@ Partial Class Form_EsploraFoto
         Griglia.VirtualMode = True
         Griglia.RowHeadersVisible = False
         Griglia.ColumnHeadersVisible = False
-        Griglia.SelectionMode = DataGridViewSelectionMode.FullRowSelect
+        Griglia.SelectionMode = DataGridViewSelectionMode.CellSelect
         Griglia.RowTemplate.Height = 158
-        Griglia.Columns.AddRange(New DataGridViewColumn() {ColMiniatura, ColNome})
+        Griglia.Columns.AddRange(New DataGridViewColumn() {ColMiniatura, ColMiniatura2})
         ColMiniatura.Name = "ColMiniatura"
-        ColMiniatura.Width = 158
+        ColMiniatura.AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill
+        ColMiniatura.FillWeight = 50
         ColMiniatura.ImageLayout = DataGridViewImageCellLayout.Zoom
-        ColNome.Name = "ColNome"
-        ColNome.AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill
-        ColNome.DefaultCellStyle.WrapMode = DataGridViewTriState.True
-        ColNome.SortMode = DataGridViewColumnSortMode.NotSortable
+        ColMiniatura2.Name = "ColMiniatura2"
+        ColMiniatura2.AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill
+        ColMiniatura2.FillWeight = 50
+        ColMiniatura2.ImageLayout = DataGridViewImageCellLayout.Zoom
+        ColMiniatura2.SortMode = DataGridViewColumnSortMode.NotSortable
         PicFoto.Location = New Point(342, 42)
         PicFoto.Size = New Size(746, 650)
         PicFoto.Anchor = AnchorStyles.Top Or AnchorStyles.Bottom Or AnchorStyles.Left Or AnchorStyles.Right
@@ -84,5 +86,5 @@ Partial Class Form_EsploraFoto
     Friend WithEvents TimerMiniature As System.Windows.Forms.Timer
     Friend WithEvents TimerAnteprima As System.Windows.Forms.Timer
     Friend WithEvents ColMiniatura As DataGridViewImageColumn
-    Friend WithEvents ColNome As DataGridViewTextBoxColumn
+    Friend WithEvents ColMiniatura2 As DataGridViewImageColumn
 End Class
