@@ -414,8 +414,27 @@ Public Class Form1
         ApplicaFiltri()
     End Sub
 
-    Private Sub ApplicaFiltri()
+    Private Sub ApplicaFiltri(Optional MantieniPosizione As Boolean = False)
         If AggiornaFiltri OrElse InModifica OrElse ArchivioCompleto Is Nothing Then Return
+        Dim AnniEspansi As New HashSet(Of Integer)
+        Dim IDSelezionato As Long = -1
+        Dim AnnoSuperiore As Integer = -1
+        Dim IDSuperiore As Long = -1
+        If MantieniPosizione Then
+            If RigaCorrente IsNot Nothing Then IDSelezionato = Convert.ToInt64(RigaCorrente("ID"))
+            For Each N As TreeNode In TrvCartelle.Nodes
+                If N.IsExpanded Then AnniEspansi.Add(Convert.ToInt32(N.Tag))
+            Next
+            Dim Superiore As TreeNode = TrvCartelle.TopNode
+            If Superiore IsNot Nothing Then
+                If Superiore.Parent Is Nothing Then
+                    AnnoSuperiore = Convert.ToInt32(Superiore.Tag)
+                Else
+                    IDSuperiore = Convert.ToInt64(DirectCast(Superiore.Tag, DataRow)("ID"))
+                    AnnoSuperiore = Convert.ToInt32(Superiore.Parent.Tag)
+                End If
+            End If
+        End If
         Dim Righe As New List(Of DataRow)
         Dim Vista As DataView = ArchivioCompleto.DefaultView
         Dim IDs As New List(Of String)
@@ -451,12 +470,27 @@ Public Class Form1
             DgvCartelle.CurrentCell = Nothing
             CaricaAlbero(Righe)
             ContaRisultati(Righe)
-            If RicercaAttiva AndAlso Righe.Count > 0 Then
+            Dim NodoScelto As TreeNode = Nothing
+            Dim NodoSuperiore As TreeNode = Nothing
+            If MantieniPosizione Then
+                For Each N As TreeNode In TrvCartelle.Nodes
+                    Dim Anno As Integer = Convert.ToInt32(N.Tag)
+                    If AnniEspansi.Contains(Anno) Then N.Expand()
+                    If Anno = AnnoSuperiore Then NodoSuperiore = N
+                    For Each Figlio As TreeNode In N.Nodes
+                        Dim ID As Long = Convert.ToInt64(DirectCast(Figlio.Tag, DataRow)("ID"))
+                        If ID = IDSelezionato Then NodoScelto = Figlio
+                        If ID = IDSuperiore Then NodoSuperiore = Figlio
+                    Next
+                Next
+            ElseIf RicercaAttiva AndAlso Righe.Count > 0 Then
                 TrvCartelle.ExpandAll()
-                Dim PrimoNodo As TreeNode = TrvCartelle.Nodes(0).Nodes(0)
-                TrvCartelle.SelectedNode = PrimoNodo
-                PrimoNodo.EnsureVisible()
-                PrimaRiga = DirectCast(PrimoNodo.Tag, DataRow)
+                NodoScelto = TrvCartelle.Nodes(0).Nodes(0)
+            End If
+            If NodoScelto IsNot Nothing Then
+                TrvCartelle.SelectedNode = NodoScelto
+                NodoScelto.EnsureVisible()
+                PrimaRiga = DirectCast(NodoScelto.Tag, DataRow)
                 For Each RigaGriglia As DataGridViewRow In DgvCartelle.Rows
                     Dim RigaVista As DataRowView = TryCast(RigaGriglia.DataBoundItem, DataRowView)
                     If RigaVista IsNot Nothing AndAlso RigaVista.Row Is PrimaRiga Then
@@ -466,6 +500,7 @@ Public Class Form1
                     End If
                 Next
             End If
+            If NodoSuperiore IsNot Nothing AndAlso (NodoSuperiore.Parent Is Nothing OrElse NodoSuperiore.Parent.IsExpanded) Then TrvCartelle.TopNode = NodoSuperiore
         Finally
             AggiornaFiltri = False
         End Try
@@ -508,6 +543,7 @@ Public Class Form1
 
                 If Not Anni.TryGetValue(Anno, NodoAnno) Then
                     NodoAnno = TrvCartelle.Nodes.Add(Anno.ToString())
+                    NodoAnno.Tag = Anno
                     Anni.Add(Anno, NodoAnno)
                 End If
 
@@ -525,8 +561,15 @@ Public Class Form1
                 End If
             Next
 
+            Dim AnniIncompleti As New HashSet(Of Integer)
+            For Each Riga As DataRow In ArchivioCompleto.Rows
+                If Riga.IsNull("CATALOGATO") OrElse Convert.ToInt64(Riga("CATALOGATO")) <> 1 Then
+                    AnniIncompleti.Add(Convert.ToInt32(Riga("ANNO")))
+                End If
+            Next
             For Each Coppia In Anni
-                Coppia.Value.Text = Coppia.Key.ToString() & " (" & Coppia.Value.Nodes.Count.ToString() & " cartelle)"
+                Dim Spunta As String = If(AnniIncompleti.Contains(Coppia.Key), "", "✓ ")
+                Coppia.Value.Text = Spunta & Coppia.Key.ToString() & " (" & Coppia.Value.Nodes.Count.ToString() & " cartelle)"
             Next
 
             TrvCartelle.CollapseAll()
@@ -1132,7 +1175,7 @@ Public Class Form1
         StatoCatalogate.Text = "Catalogate: " & TotCatalogate.ToString("N0")
 
         VisualizzaDettaglio(Riga)
-        ApplicaFiltri()
+        ApplicaFiltri(True)
     End Sub
 
     Private Sub Form1_FormClosing(sender As Object, e As FormClosingEventArgs) Handles MyBase.FormClosing
