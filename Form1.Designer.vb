@@ -22,17 +22,33 @@ Partial Class Form1
     'Do not modify it using the code editor.
     <System.Diagnostics.DebuggerStepThrough()>
     Private Sub InitializeComponent()
+        L1 = New Label()
+        L2 = New Label()
+        CercaInclusi = New TextBox()
+        CercaEsclusi = New TextBox()
+        BtnInclusi = New Button()
+        BtnEsclusi = New Button()
+        ModoOR = New CheckBox()
+        Advanced = New CheckBox()
+        ResetFiltri = New Button()
+        NascondiCell = New CheckBox()
+        SoloDaCatalogare = New CheckBox()
+        AnniCrescenti = New CheckBox()
+        Periodo = New CheckBox()
+        Dal = New ComboBox()
+        LAl = New Label()
+        Al = New ComboBox()
+        NoteFiltro = New CheckBox()
+        TestoNote = New TextBox()
+        ElencoTag = New Button()
+        Barra = New MenuStrip()
+        MenuArchivio = New ToolStripMenuItem()
+        Scansione = New ToolStripMenuItem()
+        Esci = New ToolStripMenuItem()
+        Visualizzazione = New ToolStripMenuItem()
+        Espandi = New ToolStripMenuItem()
+        Comprimi = New ToolStripMenuItem()
         PnlFiltri = New Panel()
-        LblAnno = New Label()
-        CmbAnno = New ComboBox()
-        LblRicerca = New Label()
-        TxtRicerca = New TextBox()
-        LblOrigine = New Label()
-        CmbOrigine = New ComboBox()
-        LblCatalogazione = New Label()
-        CmbCatalogazione = New ComboBox()
-        BtnCerca = New Button()
-        Button1 = New Button()
         PnlElenco = New Panel()
         DgvCartelle = New DataGridView()
         TrvCartelle = New TreeView()
@@ -48,9 +64,7 @@ Partial Class Form1
         TxtNote = New TextBox()
         LblMiniature = New Label()
         FlpMiniature = New FlowLayoutPanel()
-        BtnAggiungiImmagine = New Button()
         ChkCatalogato = New CheckBox()
-        BtnApriFolder = New Button()
         BtnSalva = New Button()
         BtnEdit = New Button()
         BtnAnnulla = New Button()
@@ -71,105 +85,157 @@ Partial Class Form1
         ' 
         ' PnlFiltri
         ' 
+        PnlFiltri.Controls.Add(L1)
+        L1.Name = "L1"
+        L1.Location = New Point(8, 8)
+        L1.Size = New Size(390, 20)
+        L1.TabIndex = 0
+        L1.Text = "Tag da cercare"
+        PnlFiltri.Controls.Add(L2)
+        L2.Name = "L2"
+        L2.Location = New Point(500, 8)
+        L2.Size = New Size(300, 20)
+        L2.TabIndex = 1
+        L2.Text = "Tag da escludere"
+        PnlFiltri.Controls.Add(CercaInclusi)
+        CercaInclusi.Name = "CercaInclusi"
+        CercaInclusi.Location = New Point(8, 30)
+        CercaInclusi.Size = New Size(390, 25)
+        CercaInclusi.TabIndex = 2
+        CercaInclusi.CharacterCasing = CharacterCasing.Upper
+        PnlFiltri.Controls.Add(CercaEsclusi)
+        CercaEsclusi.Name = "CercaEsclusi"
+        CercaEsclusi.Location = New Point(500, 30)
+        CercaEsclusi.Size = New Size(300, 25)
+        CercaEsclusi.TabIndex = 3
+        CercaEsclusi.CharacterCasing = CharacterCasing.Upper
+        PnlFiltri.Controls.Add(BtnInclusi)
+        BtnInclusi.Name = "BtnInclusi"
+        BtnInclusi.Location = New Point(402, 29)
+        BtnInclusi.Size = New Size(34, 26)
+        BtnInclusi.TabIndex = 4
+        BtnInclusi.Text = "..."
+        PnlFiltri.Controls.Add(BtnEsclusi)
+        BtnEsclusi.Name = "BtnEsclusi"
+        BtnEsclusi.Location = New Point(804, 29)
+        BtnEsclusi.Size = New Size(34, 26)
+        BtnEsclusi.TabIndex = 5
+        BtnEsclusi.Text = "..."
+        PnlFiltri.Controls.Add(ModoOR)
+        ModoOR.Name = "ModoOR"
+        ModoOR.Location = New Point(440, 30)
+        ModoOR.Size = New Size(58, 25)
+        ModoOR.TabIndex = 6
+        ModoOR.Text = "OR"
+        PnlFiltri.Controls.Add(Advanced)
+        Advanced.Name = "Advanced"
+        Advanced.Location = New Point(850, 8)
+        Advanced.Size = New Size(110, 25)
+        Advanced.TabIndex = 7
+        Advanced.Text = "Advanced"
+        PnlFiltri.Controls.Add(ResetFiltri)
+        ResetFiltri.Name = "ResetFiltri"
+        ResetFiltri.Location = New Point(850, 35)
+        ResetFiltri.Size = New Size(110, 28)
+        ResetFiltri.TabIndex = 8
+        ResetFiltri.Text = "Azzera filtri"
+        PnlFiltri.Controls.Add(NascondiCell)
+        NascondiCell.Name = "NascondiCell"
+        NascondiCell.Location = New Point(980, 4)
+        NascondiCell.Size = New Size(205, 24)
+        NascondiCell.TabIndex = 9
+        NascondiCell.Text = "Nascondi CELL"
+        PnlFiltri.Controls.Add(SoloDaCatalogare)
+        SoloDaCatalogare.Name = "SoloDaCatalogare"
+        SoloDaCatalogare.Location = New Point(980, 52)
+        SoloDaCatalogare.Size = New Size(205, 24)
+        SoloDaCatalogare.TabIndex = 10
+        SoloDaCatalogare.Text = "Solo da catalogare"
+        PnlElenco.Controls.Add(AnniCrescenti)
+        AnniCrescenti.Name = "AnniCrescenti"
+        AnniCrescenti.Location = New Point(176, 8)
+        AnniCrescenti.Size = New Size(205, 24)
+        AnniCrescenti.TabIndex = 11
+        AnniCrescenti.Text = "Anni crescenti"
+        PnlFiltri.Controls.Add(Periodo)
+        Periodo.Name = "Periodo"
+        Periodo.Location = New Point(8, 86)
+        Periodo.Size = New Size(105, 25)
+        Periodo.TabIndex = 12
+        Periodo.Text = "Periodo dal"
+        PnlFiltri.Controls.Add(Dal)
+        Dal.Name = "Dal"
+        Dal.Location = New Point(115, 86)
+        Dal.Size = New Size(80, 25)
+        Dal.TabIndex = 13
+        Dal.DropDownStyle = ComboBoxStyle.DropDownList
+        PnlFiltri.Controls.Add(LAl)
+        LAl.Name = "LAl"
+        LAl.Location = New Point(202, 90)
+        LAl.Size = New Size(23, 20)
+        LAl.TabIndex = 14
+        LAl.Text = "Al"
+        PnlFiltri.Controls.Add(Al)
+        Al.Name = "Al"
+        Al.Location = New Point(225, 86)
+        Al.Size = New Size(80, 25)
+        Al.TabIndex = 15
+        Al.DropDownStyle = ComboBoxStyle.DropDownList
+        PnlFiltri.Controls.Add(NoteFiltro)
+        NoteFiltro.Name = "NoteFiltro"
+        NoteFiltro.Location = New Point(330, 86)
+        NoteFiltro.Size = New Size(145, 25)
+        NoteFiltro.TabIndex = 16
+        NoteFiltro.Text = "Cerca nelle note"
+        PnlFiltri.Controls.Add(TestoNote)
+        TestoNote.Name = "TestoNote"
+        TestoNote.Location = New Point(480, 86)
+        TestoNote.Size = New Size(480, 25)
+        TestoNote.TabIndex = 17
+        PnlDettaglio.Controls.Add(ElencoTag)
+        ElencoTag.Name = "ElencoTag"
+        ElencoTag.Location = New Point(302, 382)
+        ElencoTag.Size = New Size(34, 23)
+        ElencoTag.TabIndex = 18
+        ElencoTag.Text = "..."
+        Barra.Dock = DockStyle.None
+        Barra.Location = New Point(0, 0)
+        Barra.Name = "Barra"
+        Barra.Size = New Size(1217, 24)
+        Barra.Items.AddRange(New ToolStripItem() {MenuArchivio, Visualizzazione})
+        MenuArchivio.Text = "Archivio"
+        MenuArchivio.DropDownItems.AddRange(New ToolStripItem() {Scansione, Esci})
+        Scansione.Text = "Scansiona archivio"
+        Esci.Text = "Esci"
+        Visualizzazione.Text = "Visualizzazione"
+        Visualizzazione.DropDownItems.AddRange(New ToolStripItem() {Espandi, Comprimi})
+        Espandi.Text = "Espandi albero"
+        Comprimi.Text = "Comprimi albero"
         PnlFiltri.BackColor = Color.FromArgb(CByte(230), CByte(235), CByte(241))
-        PnlFiltri.Controls.Add(LblAnno)
-        PnlFiltri.Controls.Add(CmbAnno)
-        PnlFiltri.Controls.Add(LblRicerca)
-        PnlFiltri.Controls.Add(TxtRicerca)
-        PnlFiltri.Controls.Add(LblOrigine)
-        PnlFiltri.Controls.Add(CmbOrigine)
-        PnlFiltri.Controls.Add(LblCatalogazione)
-        PnlFiltri.Controls.Add(CmbCatalogazione)
-        PnlFiltri.Controls.Add(BtnCerca)
-        PnlFiltri.Controls.Add(Button1)
-        PnlFiltri.Location = New Point(12, 12)
+        PnlFiltri.Location = New Point(12, 36)
         PnlFiltri.Name = "PnlFiltri"
-        PnlFiltri.Size = New Size(1197, 82)
+        PnlFiltri.Size = New Size(1197, 120)
         PnlFiltri.TabIndex = 2
         ' 
-        ' LblAnno
         ' 
-        LblAnno.Location = New Point(16, 12)
-        LblAnno.Name = "LblAnno"
-        LblAnno.Size = New Size(100, 20)
-        LblAnno.TabIndex = 0
-        LblAnno.Text = "Anno"
         ' 
-        ' CmbAnno
         ' 
-        CmbAnno.DropDownStyle = ComboBoxStyle.DropDownList
-        CmbAnno.Items.AddRange(New Object() {"Tutti"})
-        CmbAnno.Location = New Point(16, 36)
-        CmbAnno.Name = "CmbAnno"
-        CmbAnno.Size = New Size(100, 23)
-        CmbAnno.TabIndex = 1
         ' 
-        ' LblRicerca
         ' 
-        LblRicerca.Location = New Point(132, 12)
-        LblRicerca.Name = "LblRicerca"
-        LblRicerca.Size = New Size(340, 20)
-        LblRicerca.TabIndex = 2
-        LblRicerca.Text = "Ricerca titolo, tag, note"
         ' 
-        ' TxtRicerca
         ' 
-        TxtRicerca.Location = New Point(132, 36)
-        TxtRicerca.Name = "TxtRicerca"
-        TxtRicerca.Size = New Size(340, 23)
-        TxtRicerca.TabIndex = 3
         ' 
-        ' LblOrigine
         ' 
-        LblOrigine.Location = New Point(488, 12)
-        LblOrigine.Name = "LblOrigine"
-        LblOrigine.Size = New Size(140, 20)
-        LblOrigine.TabIndex = 4
-        LblOrigine.Text = "Origine"
         ' 
-        ' CmbOrigine
         ' 
-        CmbOrigine.DropDownStyle = ComboBoxStyle.DropDownList
-        CmbOrigine.Items.AddRange(New Object() {"Tutte", "Archivio", "Cell"})
-        CmbOrigine.Location = New Point(488, 36)
-        CmbOrigine.Name = "CmbOrigine"
-        CmbOrigine.Size = New Size(140, 23)
-        CmbOrigine.TabIndex = 5
         ' 
-        ' LblCatalogazione
         ' 
-        LblCatalogazione.Location = New Point(644, 12)
-        LblCatalogazione.Name = "LblCatalogazione"
-        LblCatalogazione.Size = New Size(150, 20)
-        LblCatalogazione.TabIndex = 6
-        LblCatalogazione.Text = "Catalogazione"
         ' 
-        ' CmbCatalogazione
         ' 
-        CmbCatalogazione.DropDownStyle = ComboBoxStyle.DropDownList
-        CmbCatalogazione.Items.AddRange(New Object() {"Tutte", "Catalogate", "Da catalogare"})
-        CmbCatalogazione.Location = New Point(644, 36)
-        CmbCatalogazione.Name = "CmbCatalogazione"
-        CmbCatalogazione.Size = New Size(150, 23)
-        CmbCatalogazione.TabIndex = 7
         ' 
-        ' BtnCerca
         ' 
-        BtnCerca.Location = New Point(810, 33)
-        BtnCerca.Name = "BtnCerca"
-        BtnCerca.Size = New Size(100, 34)
-        BtnCerca.TabIndex = 8
-        BtnCerca.Text = "Cerca"
-        BtnCerca.UseVisualStyleBackColor = True
         ' 
-        ' Button1
         ' 
-        Button1.Location = New Point(926, 33)
-        Button1.Name = "Button1"
-        Button1.Size = New Size(160, 34)
-        Button1.TabIndex = 9
-        Button1.Text = "Scansiona archivio"
-        Button1.UseVisualStyleBackColor = True
         ' 
         ' PnlElenco
         ' 
@@ -177,7 +243,7 @@ Partial Class Form1
         PnlElenco.Controls.Add(TrvCartelle)
         PnlElenco.Controls.Add(DgvCartelle)
         PnlElenco.Controls.Add(BtnVisualizzazione)
-        PnlElenco.Location = New Point(12, 104)
+        PnlElenco.Location = New Point(12, 166)
         PnlElenco.Name = "PnlElenco"
         PnlElenco.Size = New Size(400, 696)
         PnlElenco.TabIndex = 0
@@ -226,13 +292,11 @@ Partial Class Form1
         PnlDettaglio.Controls.Add(TxtNote)
         PnlDettaglio.Controls.Add(LblMiniature)
         PnlDettaglio.Controls.Add(FlpMiniature)
-        PnlDettaglio.Controls.Add(BtnAggiungiImmagine)
         PnlDettaglio.Controls.Add(ChkCatalogato)
-        PnlDettaglio.Controls.Add(BtnApriFolder)
         PnlDettaglio.Controls.Add(BtnSalva)
         PnlDettaglio.Controls.Add(BtnEdit)
         PnlDettaglio.Controls.Add(BtnAnnulla)
-        PnlDettaglio.Location = New Point(420, 104)
+        PnlDettaglio.Location = New Point(420, 166)
         PnlDettaglio.Name = "PnlDettaglio"
         PnlDettaglio.Size = New Size(350, 696)
         PnlDettaglio.TabIndex = 1
@@ -281,7 +345,8 @@ Partial Class Form1
         ' 
         TxtTag.Location = New Point(12, 382)
         TxtTag.Name = "TxtTag"
-        TxtTag.Size = New Size(324, 23)
+        TxtTag.Size = New Size(286, 23)
+        TxtTag.CharacterCasing = CharacterCasing.Upper
         TxtTag.TabIndex = 5
         ' 
         ' LblNote
@@ -315,17 +380,10 @@ Partial Class Form1
         FlpMiniature.BorderStyle = BorderStyle.FixedSingle
         FlpMiniature.Location = New Point(12, 134)
         FlpMiniature.Name = "FlpMiniature"
-        FlpMiniature.Size = New Size(324, 120)
+        FlpMiniature.Size = New Size(324, 158)
         FlpMiniature.TabIndex = 9
         ' 
-        ' BtnAggiungiImmagine
         ' 
-        BtnAggiungiImmagine.Location = New Point(12, 260)
-        BtnAggiungiImmagine.Name = "BtnAggiungiImmagine"
-        BtnAggiungiImmagine.Size = New Size(120, 32)
-        BtnAggiungiImmagine.TabIndex = 10
-        BtnAggiungiImmagine.Text = "+ Immagine"
-        BtnAggiungiImmagine.UseVisualStyleBackColor = True
         ' 
         ' ChkCatalogato
         ' 
@@ -335,15 +393,7 @@ Partial Class Form1
         ChkCatalogato.TabIndex = 11
         ChkCatalogato.Text = "Catalogato"
         ' 
-        ' BtnApriFolder
         ' 
-        BtnApriFolder.Location = New Point(12, 646)
-        BtnApriFolder.Name = "BtnApriFolder"
-        BtnApriFolder.Size = New Size(120, 34)
-        BtnApriFolder.TabIndex = 12
-        BtnApriFolder.Text = "Apri folder"
-        BtnApriFolder.UseVisualStyleBackColor = True
-        BtnApriFolder.Visible = False
         ' 
         ' BtnSalva
         ' 
@@ -371,7 +421,7 @@ Partial Class Form1
         PnlFoto.BorderStyle = BorderStyle.FixedSingle
         PnlFoto.Controls.Add(LblFotoOriginali)
         PnlFoto.Controls.Add(FlpFotoOriginali)
-        PnlFoto.Location = New Point(778, 104)
+        PnlFoto.Location = New Point(778, 166)
         PnlFoto.Name = "PnlFoto"
         PnlFoto.Size = New Size(431, 696)
         PnlFoto.TabIndex = 4
@@ -388,7 +438,7 @@ Partial Class Form1
         PnlStato.Controls.Add(StatoCartelle)
         PnlStato.Controls.Add(StatoFoto)
         PnlStato.Controls.Add(StatoCatalogate)
-        PnlStato.Location = New Point(12, 810)
+        PnlStato.Location = New Point(12, 872)
         PnlStato.Name = "PnlStato"
         PnlStato.Size = New Size(1197, 28)
         PnlStato.TabIndex = 3
@@ -421,7 +471,9 @@ Partial Class Form1
         ' 
         AutoScaleDimensions = New SizeF(7F, 15F)
         AutoScaleMode = AutoScaleMode.Font
-        ClientSize = New Size(1217, 850)
+        ClientSize = New Size(1217, 912)
+        Controls.Add(Barra)
+        MainMenuStrip = Barra
         Controls.Add(PnlElenco)
         Controls.Add(PnlDettaglio)
         Controls.Add(PnlFiltri)
@@ -441,17 +493,33 @@ Partial Class Form1
         ResumeLayout(False)
     End Sub
 
+    Friend WithEvents L1 As Label
+    Friend WithEvents L2 As Label
+    Friend WithEvents CercaInclusi As TextBox
+    Friend WithEvents CercaEsclusi As TextBox
+    Friend WithEvents BtnInclusi As Button
+    Friend WithEvents BtnEsclusi As Button
+    Friend WithEvents ModoOR As CheckBox
+    Friend WithEvents Advanced As CheckBox
+    Friend WithEvents ResetFiltri As Button
+    Friend WithEvents NascondiCell As CheckBox
+    Friend WithEvents SoloDaCatalogare As CheckBox
+    Friend WithEvents AnniCrescenti As CheckBox
+    Friend WithEvents Periodo As CheckBox
+    Friend WithEvents Dal As ComboBox
+    Friend WithEvents LAl As Label
+    Friend WithEvents Al As ComboBox
+    Friend WithEvents NoteFiltro As CheckBox
+    Friend WithEvents TestoNote As TextBox
+    Friend WithEvents ElencoTag As Button
+    Friend WithEvents Barra As MenuStrip
+    Friend WithEvents MenuArchivio As ToolStripMenuItem
+    Friend WithEvents Scansione As ToolStripMenuItem
+    Friend WithEvents Esci As ToolStripMenuItem
+    Friend WithEvents Visualizzazione As ToolStripMenuItem
+    Friend WithEvents Espandi As ToolStripMenuItem
+    Friend WithEvents Comprimi As ToolStripMenuItem
     Friend WithEvents PnlFiltri As Panel
-    Friend WithEvents LblAnno As Label
-    Friend WithEvents CmbAnno As ComboBox
-    Friend WithEvents LblRicerca As Label
-    Friend WithEvents TxtRicerca As TextBox
-    Friend WithEvents LblOrigine As Label
-    Friend WithEvents CmbOrigine As ComboBox
-    Friend WithEvents LblCatalogazione As Label
-    Friend WithEvents CmbCatalogazione As ComboBox
-    Friend WithEvents BtnCerca As Button
-    Friend WithEvents Button1 As Button
     Friend WithEvents PnlElenco As Panel
     Friend WithEvents DgvCartelle As DataGridView
     Friend WithEvents TrvCartelle As TreeView
@@ -467,9 +535,7 @@ Partial Class Form1
     Friend WithEvents TxtNote As TextBox
     Friend WithEvents LblMiniature As Label
     Friend WithEvents FlpMiniature As FlowLayoutPanel
-    Friend WithEvents BtnAggiungiImmagine As Button
     Friend WithEvents ChkCatalogato As CheckBox
-    Friend WithEvents BtnApriFolder As Button
     Friend WithEvents BtnSalva As Button
     Friend WithEvents BtnEdit As Button
     Friend WithEvents BtnAnnulla As Button
