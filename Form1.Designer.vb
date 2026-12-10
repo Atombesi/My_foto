@@ -484,7 +484,7 @@ Partial Class Form1
         LblZip.Name = "LblZip"
         LblZip.ForeColor = Color.Firebrick
         LblZip.TextAlign = ContentAlignment.MiddleLeft
-        LblZip.Visible = False
+        LblZip.Visible = True
         ' 
         ' BtnSalva
         ' 
