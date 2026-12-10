@@ -231,6 +231,7 @@ Public Class Form1
             Dim Anno As Integer = If(RigaCorrente Is Nothing, 0, Convert.ToInt32(RigaCorrente("ANNO")))
             Using F As New Form_AllineaDatabase(Anno)
                 F.ShowDialog(Me)
+                If F.ModificheApplicate Then CaricaElenco()
             End Using
         Catch ex As Exception
             MessageBox.Show(ex.Message)
@@ -668,6 +669,7 @@ Public Class Form1
         Dim Vista As DataView = ArchivioCompleto.DefaultView
         Dim IDs As New List(Of String)
         For Each R As DataRow In ArchivioCompleto.Rows
+            If Not R.IsNull("PRESENTE") AndAlso Convert.ToInt64(R("PRESENTE")) = 0 Then Continue For
             If NascondiCell.Checked AndAlso String.Equals(R("ORIGINE").ToString(), "CELL", StringComparison.OrdinalIgnoreCase) Then Continue For
             If SoloDaCatalogare.Checked AndAlso Not R.IsNull("CATALOGATO") AndAlso Convert.ToInt64(R("CATALOGATO")) = 1 Then Continue For
             Dim Tags As New HashSet(Of String)(SeparaTag(R("TAG").ToString()), StringComparer.Ordinal)
