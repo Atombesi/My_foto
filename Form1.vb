@@ -117,6 +117,24 @@ Public Class Form1
         AddHandler Esci.Click, Sub() Close()
         AddHandler Espandi.Click, Sub() TrvCartelle.ExpandAll()
         AddHandler Comprimi.Click, Sub() TrvCartelle.CollapseAll()
+        AddHandler BtnEsploraFoto.Click, AddressOf ApriEsploraFoto
+    End Sub
+
+    Private Sub ApriEsploraFoto(sender As Object, e As EventArgs)
+        If InModifica OrElse ArchivioCompleto Is Nothing Then Return
+        Dim Percorsi As New List(Of String)
+        Dim Titoli As New List(Of String)
+        For Each R As DataRowView In ArchivioCompleto.DefaultView
+            Percorsi.Add(Path.GetFullPath(Path.Combine(Gbl_PathArchivio, R("FOLDER").ToString())))
+            Titoli.Add(R("ANNO").ToString() & " - " & R("TITOLO").ToString())
+        Next
+        If Percorsi.Count = 0 Then
+            MessageBox.Show("Nessuna cartella da visualizzare.")
+            Return
+        End If
+        Dim F As New Form_EsploraFoto()
+        F.Prepara(Percorsi.ToArray(), Titoli.ToArray(), "Inclusi: " & String.Join("; ", Inclusi) & " | Esclusi: " & String.Join("; ", Esclusi))
+        F.Show(Me)
     End Sub
 
     Private Sub CaricaPreferenzeVisualizzazione()
@@ -844,7 +862,7 @@ Public Class Form1
         End Try
     End Sub
 
-    Private Function ElencoFotoOriginali(Percorso As String) As String()
+    Public Shared Function ElencoFotoOriginali(Percorso As String) As String()
         Dim Estensioni As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase) From {
             ".jpg", ".jpeg", ".png", ".bmp", ".gif", ".tif", ".tiff", ".psd", ".heic", ".webp"
         }
