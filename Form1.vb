@@ -819,7 +819,7 @@ Public Class Form1
         If Riga IsNot Nothing Then
             Dim Identificativo As String = If(Riga.IsNull("ID_ZIP"), "—", Riga("ID_ZIP").ToString())
             Dim Presente As Boolean = StatoZip(Riga) = ""
-            LblZip.Text = "ID_ZIP: " & Identificativo & "  ●"
+            LblZip.Text = "ID_ZIP: " & Identificativo & If(Presente, "  ✓", "  ✗")
             LblZip.ForeColor = If(Presente, Color.ForestGreen, Color.Firebrick)
         Else
             LblZip.Text = ""
