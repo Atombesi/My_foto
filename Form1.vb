@@ -68,6 +68,7 @@ Public Class Form1
     Private PercorsoFotoCorrente As String = ""
     Private Sub ChiudiViewer(sender As Object, e As FormClosedEventArgs) Handles MyBase.FormClosed
         If Viewer IsNot Nothing AndAlso Not Viewer.IsDisposed Then Viewer.Close()
+        If FinestraVerificaZip IsNot Nothing AndAlso Not FinestraVerificaZip.IsDisposed Then FinestraVerificaZip.Close()
         If IconeAlbero IsNot Nothing Then IconeAlbero.Dispose()
     End Sub
 
@@ -165,6 +166,11 @@ Public Class Form1
             Using F As New Form_CreaMiniature(Tabella, True)
                 F.ShowDialog(Me)
             End Using
+            If FinestraVerificaZip IsNot Nothing AndAlso Not FinestraVerificaZip.IsDisposed Then
+                Dim IDZip As String = Riga("ID_ZIP").ToString()
+                Dim Esito As Integer = VerificaContenutoZip(Path.Combine(Gbl_PathMiniature, IDZip & ".zip"), Path.Combine(Gbl_PathArchivio, Riga("FOLDER").ToString()))
+                FinestraVerificaZip.AggiornaCartella(Convert.ToInt64(Riga("ID")), IDZip, Esito)
+            End If
             AggiornaZipPresenti()
             ApplicaFiltri(True)
         Catch ex As Exception
@@ -172,14 +178,62 @@ Public Class Form1
         End Try
     End Sub
 
+    Private FinestraVerificaZip As Form_VerificaZip
+
+    Private Sub ApriCartellaDaVerifica(ID As Long)
+        If InModifica Then
+            MessageBox.Show("Terminare prima la modifica in corso.")
+            Return
+        End If
+        Dim Nodo As TreeNode = TrovaNodoVerifica(ID)
+        If Nodo Is Nothing Then
+            If MessageBox.Show("Cartella esclusa dai filtri. Azzerare i filtri per visualizzarla?", "Verifica ZIP",
+                               MessageBoxButtons.YesNo, MessageBoxIcon.Question) <> DialogResult.Yes Then Return
+            ResetFiltri.PerformClick()
+            NascondiCell.Checked = False
+            SoloDaCatalogare.Checked = False
+            ApplicaFiltri()
+            Nodo = TrovaNodoVerifica(ID)
+        End If
+        If Nodo Is Nothing Then
+            MessageBox.Show("Cartella non trovata nell'elenco.")
+            Return
+        End If
+        TrvCartelle.Visible = True
+        DgvCartelle.Visible = False
+        BtnVisualizzazione.Text = "Mostra elenco"
+        AggiornaFiltri = True
+        Try
+            Nodo.Parent.Expand()
+            TrvCartelle.SelectedNode = Nodo
+            Nodo.EnsureVisible()
+        Finally
+            AggiornaFiltri = False
+        End Try
+        VisualizzaDettaglio(DirectCast(Nodo.Tag, DataRow))
+        Activate()
+        TrvCartelle.Focus()
+    End Sub
+
+    Private Function TrovaNodoVerifica(ID As Long) As TreeNode
+        For Each Anno As TreeNode In TrvCartelle.Nodes
+            For Each Nodo As TreeNode In Anno.Nodes
+                If Convert.ToInt64(DirectCast(Nodo.Tag, DataRow)("ID")) = ID Then Return Nodo
+            Next
+        Next
+        Return Nothing
+    End Function
+
     Private Sub AvviaVerificaZip(sender As Object, e As EventArgs)
         If InModifica Then Return
         Try
-            Using F As New Form_VerificaZip(CaricaCartelle())
-                F.ShowDialog(Me)
-            End Using
-            AggiornaZipPresenti()
-            ApplicaFiltri(True)
+            If FinestraVerificaZip IsNot Nothing AndAlso Not FinestraVerificaZip.IsDisposed Then
+                FinestraVerificaZip.Activate()
+                Return
+            End If
+            FinestraVerificaZip = New Form_VerificaZip(CaricaCartelle())
+            AddHandler FinestraVerificaZip.ApriCartella, AddressOf ApriCartellaDaVerifica
+            FinestraVerificaZip.Show()
         Catch ex As Exception
             MessageBox.Show(ex.Message)
         End Try
