@@ -1073,6 +1073,15 @@ Public Class Form1
         End If
     End Sub
 
+    Protected Overrides Function ProcessCmdKey(ByRef msg As Message, keyData As Keys) As Boolean
+        If keyData = Keys.Tab AndAlso InModifica AndAlso TxtTag.Focused AndAlso
+            SuggerimentiTag.Visible AndAlso SuggerimentiTag.SelectedItem IsNot Nothing Then
+            ApplicaSuggerimento()
+            Return True
+        End If
+        Return MyBase.ProcessCmdKey(msg, keyData)
+    End Function
+
     Private Sub TxtTag_KeyDown(sender As Object, e As KeyEventArgs) Handles TxtTag.KeyDown
         If Not SuggerimentiTag.Visible Then Return
         Select Case e.KeyCode
