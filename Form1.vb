@@ -7,6 +7,10 @@ Public Class Form1
     Private ReadOnly SuggerimentiTag As New ListBox()
     Private ReadOnly ElencoTag As New Button()
     Private AggiornamentoTag As Boolean
+    Private ReadOnly SuggerimentiRicerca As New ListBox()
+    Private CampoRicercaAttivo As TextBox
+    Private BloccoSuggerimentiRicerca As Boolean
+    Private ReadOnly ColoriFuoco As New Dictionary(Of TextBox, Color)
     Private ArchivioCompleto As DataTable
     Private AggiornaFiltri As Boolean
     Private ReadOnly TagInclusi As New CheckedListBox()
@@ -43,6 +47,7 @@ Public Class Form1
         Try
             InizializzaTag()
             InizializzaFiltri()
+            CollegaColoriFuoco(Me)
             VisualizzaDettaglio(Nothing)
             Read_ini()
             If Not String.IsNullOrWhiteSpace(Gbl_PathDatabase) Then
@@ -81,8 +86,8 @@ Public Class Form1
         Dim L2 As New Label With {.Text = "Tag da escludere", .Location = New Point(500, 8), .AutoSize = True}
         CercaInclusi.SetBounds(8, 30, 390, 25)
         CercaEsclusi.SetBounds(500, 30, 300, 25)
-        CercaInclusi.ReadOnly = True
-        CercaEsclusi.ReadOnly = True
+        CercaInclusi.CharacterCasing = CharacterCasing.Upper
+        CercaEsclusi.CharacterCasing = CharacterCasing.Upper
         BtnInclusi.SetBounds(402, 29, 34, 26)
         BtnEsclusi.SetBounds(804, 29, 34, 26)
         BtnInclusi.Text = "..."
@@ -153,7 +158,184 @@ Public Class Form1
                                          ApplicaFiltri()
                                      End Sub
         LAl.Visible = False
+        InizializzaSuggerimentiRicerca()
         AggiornaAdvanced()
+    End Sub
+
+    Private Sub CollegaColoriFuoco(Contenitore As Control)
+        For Each C As Control In Contenitore.Controls
+            Dim T As TextBox = TryCast(C, TextBox)
+            If T IsNot Nothing Then
+                AddHandler T.Enter, AddressOf CampoEntra
+                AddHandler T.Leave, AddressOf CampoEsce
+            End If
+            If C.HasChildren Then CollegaColoriFuoco(C)
+        Next
+    End Sub
+
+    Private Sub CampoEntra(sender As Object, e As EventArgs)
+        Dim T As TextBox = DirectCast(sender, TextBox)
+        If T.ReadOnly OrElse Not T.Enabled Then Return
+        If Not ColoriFuoco.ContainsKey(T) Then ColoriFuoco.Add(T, T.BackColor)
+        T.BackColor = Color.LightYellow
+    End Sub
+
+    Private Sub CampoEsce(sender As Object, e As EventArgs)
+        Dim T As TextBox = DirectCast(sender, TextBox)
+        Dim Colore As Color
+        If ColoriFuoco.TryGetValue(T, Colore) Then
+            T.BackColor = Colore
+            ColoriFuoco.Remove(T)
+        End If
+    End Sub
+
+    Private Sub InizializzaSuggerimentiRicerca()
+        SuggerimentiRicerca.Visible = False
+        SuggerimentiRicerca.IntegralHeight = False
+        SuggerimentiRicerca.Height = 150
+        Controls.Add(SuggerimentiRicerca)
+        For Each T As TextBox In New TextBox() {CercaInclusi, CercaEsclusi}
+            AddHandler T.Enter, Sub(o, e)
+                                    Dim Nuovo As TextBox = DirectCast(o, TextBox)
+                                    If CampoRicercaAttivo IsNot Nothing AndAlso CampoRicercaAttivo IsNot Nuovo Then ConfermaTagRicerca(CampoRicercaAttivo)
+                                    CampoRicercaAttivo = Nuovo
+                                End Sub
+            AddHandler T.TextChanged, AddressOf RicercaTag_TextChanged
+            AddHandler T.KeyDown, AddressOf RicercaTag_KeyDown
+            AddHandler T.Leave, AddressOf RicercaTag_Leave
+        Next
+        AddHandler SuggerimentiRicerca.MouseClick, Sub(o, e)
+                                                       If SuggerimentiRicerca.IndexFromPoint(e.Location) >= 0 Then ApplicaSuggerimentoRicerca()
+                                                   End Sub
+        AddHandler SuggerimentiRicerca.KeyDown, Sub(o, e)
+                                                   If e.KeyCode = Keys.Enter Then
+                                                       ApplicaSuggerimentoRicerca()
+                                                       e.SuppressKeyPress = True
+                                                   ElseIf e.KeyCode = Keys.Escape Then
+                                                       SuggerimentiRicerca.Visible = False
+                                                       If CampoRicercaAttivo IsNot Nothing Then CampoRicercaAttivo.Focus()
+                                                       e.SuppressKeyPress = True
+                                                   End If
+                                               End Sub
+
+    End Sub
+
+    Private Sub LimitiRicercaTag(T As TextBox, ByRef Inizio As Integer, ByRef Fine As Integer)
+        Inizio = T.SelectionStart
+        Fine = Inizio
+        While Inizio > 0 AndAlso T.Text(Inizio - 1) <> ";"c AndAlso T.Text(Inizio - 1) <> ","c
+            Inizio -= 1
+        End While
+        While Fine < T.TextLength AndAlso T.Text(Fine) <> ";"c AndAlso T.Text(Fine) <> ","c
+            Fine += 1
+        End While
+    End Sub
+
+    Private Sub RicercaTag_TextChanged(sender As Object, e As EventArgs)
+        If BloccoSuggerimentiRicerca Then Return
+        Dim T As TextBox = DirectCast(sender, TextBox)
+        AggiornaTagConfermati(T)
+        If Not T.Focused Then Return
+        CampoRicercaAttivo = T
+        Dim Inizio As Integer
+        Dim Fine As Integer
+        LimitiRicercaTag(T, Inizio, Fine)
+        Dim Cerca As String = T.Text.Substring(Inizio, Fine - Inizio).Trim()
+        SuggerimentiRicerca.Items.Clear()
+        If Cerca.Length >= 2 Then
+            For Each Coppia In DizionarioTag()
+                If Coppia.Key.Contains(Cerca, StringComparison.OrdinalIgnoreCase) AndAlso Coppia.Key <> Cerca Then
+                    SuggerimentiRicerca.Items.Add(Coppia.Key)
+                End If
+            Next
+        End If
+        SuggerimentiRicerca.Visible = SuggerimentiRicerca.Items.Count > 0
+        If SuggerimentiRicerca.Visible Then
+            SuggerimentiRicerca.Location = PointToClient(T.PointToScreen(New Point(0, T.Height)))
+            SuggerimentiRicerca.Width = T.Width
+            SuggerimentiRicerca.BringToFront()
+            SuggerimentiRicerca.SelectedIndex = 0
+        End If
+    End Sub
+
+    Private Sub AggiornaTagConfermati(T As TextBox)
+        Dim Esistenti = DizionarioTag()
+        Dim Destinazione = If(T Is CercaInclusi, Inclusi, Esclusi)
+        Dim Nuovi As New HashSet(Of String)(StringComparer.Ordinal)
+        For Each Tag As String In SeparaTag(T.Text)
+            If Esistenti.ContainsKey(Tag) Then Nuovi.Add(Tag)
+        Next
+        If Destinazione.SetEquals(Nuovi) Then Return
+        Destinazione.Clear()
+        Destinazione.UnionWith(Nuovi)
+        ApplicaFiltri()
+    End Sub
+
+    Private Sub ConfermaTagRicerca(T As TextBox)
+        SuggerimentiRicerca.Visible = False
+        AggiornaTagConfermati(T)
+        Dim Destinazione = If(T Is CercaInclusi, Inclusi, Esclusi)
+        BloccoSuggerimentiRicerca = True
+        Try
+            T.Text = String.Join(";", Destinazione)
+            T.SelectionStart = T.TextLength
+        Finally
+            BloccoSuggerimentiRicerca = False
+        End Try
+    End Sub
+
+    Private Sub RicercaTag_Leave(sender As Object, e As EventArgs)
+        Dim T As TextBox = DirectCast(sender, TextBox)
+        If IsDisposed OrElse Not IsHandleCreated Then Return
+        BeginInvoke(New Action(Sub()
+                                   If IsDisposed OrElse T.Focused OrElse SuggerimentiRicerca.Focused Then Return
+                                   If CampoRicercaAttivo Is T Then ConfermaTagRicerca(T)
+                               End Sub))
+    End Sub
+
+    Private Sub RicercaTag_KeyDown(sender As Object, e As KeyEventArgs)
+        Dim T As TextBox = DirectCast(sender, TextBox)
+        Select Case e.KeyCode
+            Case Keys.Down
+                If Not SuggerimentiRicerca.Visible Then Return
+                SuggerimentiRicerca.SelectedIndex = Math.Min(SuggerimentiRicerca.Items.Count - 1, SuggerimentiRicerca.SelectedIndex + 1)
+            Case Keys.Up
+                If Not SuggerimentiRicerca.Visible Then Return
+                SuggerimentiRicerca.SelectedIndex = Math.Max(0, SuggerimentiRicerca.SelectedIndex - 1)
+            Case Keys.Enter
+                If SuggerimentiRicerca.Visible Then
+                    ApplicaSuggerimentoRicerca()
+                Else
+                    ConfermaTagRicerca(T)
+                    T.AppendText(";")
+                End If
+            Case Keys.Escape
+                SuggerimentiRicerca.Visible = False
+            Case Else
+                Return
+        End Select
+        e.SuppressKeyPress = True
+    End Sub
+
+    Private Sub ApplicaSuggerimentoRicerca()
+        Dim T As TextBox = CampoRicercaAttivo
+        If T Is Nothing OrElse SuggerimentiRicerca.SelectedItem Is Nothing Then Return
+        Dim Inizio As Integer
+        Dim Fine As Integer
+        LimitiRicercaTag(T, Inizio, Fine)
+        Dim Tag As String = CStr(SuggerimentiRicerca.SelectedItem)
+        Dim Dopo As String = T.Text.Substring(Fine)
+        If Dopo = "" Then Dopo = ";"
+        BloccoSuggerimentiRicerca = True
+        Try
+            T.Text = T.Text.Substring(0, Inizio) & Tag & Dopo
+            T.Focus()
+            T.SelectionStart = Math.Min(T.TextLength, Inizio + Tag.Length + 1)
+            SuggerimentiRicerca.Visible = False
+        Finally
+            BloccoSuggerimentiRicerca = False
+        End Try
+        AggiornaTagConfermati(T)
     End Sub
 
     Private Sub AggiornaAdvanced()
@@ -188,6 +370,7 @@ Public Class Form1
     End Sub
 
     Private Sub SelezionaTagFiltro(Scelti As HashSet(Of String), Campo As TextBox)
+        ConfermaTagRicerca(Campo)
         Dim Tags = DizionarioTag()
         Dim Temporanei As New HashSet(Of String)(Scelti, StringComparer.Ordinal)
         Using F As New Form With {.Text = "Seleziona tag", .ClientSize = New Size(420, 440), .StartPosition = FormStartPosition.CenterParent}
@@ -219,6 +402,7 @@ Public Class Form1
                                        End Sub
             AddHandler Cerca.TextChanged, Sub() Aggiorna()
             F.Controls.AddRange(New Control() {Cerca, Lista, OK, Annulla})
+            CollegaColoriFuoco(F)
             F.AcceptButton = OK
             F.CancelButton = Annulla
             Aggiorna()
