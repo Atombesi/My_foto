@@ -45,6 +45,7 @@ Partial Class Form1
         Barra = New MenuStrip()
         MenuArchivio = New ToolStripMenuItem()
         Scansione = New ToolStripMenuItem()
+        CreaMiniature = New ToolStripMenuItem()
         Esci = New ToolStripMenuItem()
         Visualizzazione = New ToolStripMenuItem()
         Espandi = New ToolStripMenuItem()
@@ -247,7 +248,7 @@ Partial Class Form1
         ' 
         ' MenuArchivio
         ' 
-        MenuArchivio.DropDownItems.AddRange(New ToolStripItem() {Scansione, Esci})
+        MenuArchivio.DropDownItems.AddRange(New ToolStripItem() {Scansione, CreaMiniature, Esci})
         MenuArchivio.Name = "MenuArchivio"
         MenuArchivio.Size = New Size(63, 20)
         MenuArchivio.Text = "Archivio"
@@ -257,6 +258,8 @@ Partial Class Form1
         Scansione.Name = "Scansione"
         Scansione.Size = New Size(172, 22)
         Scansione.Text = "Scansiona archivio"
+        CreaMiniature.Name = "CreaMiniature"
+        CreaMiniature.Text = "Crea miniature"
         ' 
         ' Esci
         ' 
@@ -616,6 +619,7 @@ Partial Class Form1
     Friend WithEvents Barra As MenuStrip
     Friend WithEvents MenuArchivio As ToolStripMenuItem
     Friend WithEvents Scansione As ToolStripMenuItem
+    Friend WithEvents CreaMiniature As ToolStripMenuItem
     Friend WithEvents Esci As ToolStripMenuItem
     Friend WithEvents Visualizzazione As ToolStripMenuItem
     Friend WithEvents Espandi As ToolStripMenuItem
