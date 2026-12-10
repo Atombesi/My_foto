@@ -7,6 +7,27 @@ Public Class Form1
     Private ReadOnly SuggerimentiTag As New ListBox()
     Private ReadOnly ElencoTag As New Button()
     Private AggiornamentoTag As Boolean
+    Private ArchivioCompleto As DataTable
+    Private AggiornaFiltri As Boolean
+    Private ReadOnly TagInclusi As New CheckedListBox()
+    Private ReadOnly TagEsclusi As New CheckedListBox()
+    Private ReadOnly CercaInclusi As New TextBox()
+    Private ReadOnly CercaEsclusi As New TextBox()
+    Private ReadOnly BtnInclusi As New Button()
+    Private ReadOnly BtnEsclusi As New Button()
+    Private ReadOnly ModoOR As New CheckBox()
+    Private ReadOnly Advanced As New CheckBox()
+    Private ReadOnly Periodo As New CheckBox()
+    Private ReadOnly NoteFiltro As New CheckBox()
+    Private ReadOnly Dal As New ComboBox()
+    Private ReadOnly Al As New ComboBox()
+    Private ReadOnly TestoNote As New TextBox()
+    Private ReadOnly ResetFiltri As New Button()
+    Private ReadOnly TimerFiltri As New System.Windows.Forms.Timer With {.Interval = 300}
+    Private ReadOnly Inclusi As New HashSet(Of String)(StringComparer.Ordinal)
+    Private ReadOnly Esclusi As New HashSet(Of String)(StringComparer.Ordinal)
+    Private AltezzaBase As Integer
+    Private AltezzaFiltriBase As Integer
     Private Viewer As Form_Viewer
     Private Miniature As New List(Of MiniaturaCatalogo)
     Private MiniatureCaricate As Boolean
@@ -21,6 +42,7 @@ Public Class Form1
     Private Sub Form1_Load(sender As Object, e As EventArgs) Handles MyBase.Load
         Try
             InizializzaTag()
+            InizializzaFiltri()
             VisualizzaDettaglio(Nothing)
             Read_ini()
             If Not String.IsNullOrWhiteSpace(Gbl_PathDatabase) Then
@@ -34,6 +56,8 @@ Public Class Form1
     Private Sub CaricaElenco()
 
         Dim Tabella As DataTable = CaricaCartelle()
+        ArchivioCompleto = Tabella
+        CaricaAnniFiltro()
 
         DgvCartelle.AutoGenerateColumns = False
         DgvCartelle.Columns.Clear()
@@ -44,13 +68,213 @@ Public Class Form1
         ColCatalogato = New DataGridViewTextBoxColumn With {.Name = "ColCatalogato", .HeaderText = "Cat.", .DataPropertyName = "CATALOGATO", .FillWeight = 10}
 
         DgvCartelle.Columns.AddRange(ColAnno, ColTitolo, ColFoto, ColCatalogato)
-        DgvCartelle.DataSource = Tabella
-        CaricaAlbero(Tabella)
+        ApplicaFiltri()
+    End Sub
+
+    Private Sub InizializzaFiltri()
+        AltezzaBase = ClientSize.Height
+        AltezzaFiltriBase = PnlFiltri.Height
+        For Each C As Control In PnlFiltri.Controls
+            C.Visible = False
+        Next
+        Dim L1 As New Label With {.Text = "Tag da cercare", .Location = New Point(8, 8), .AutoSize = True}
+        Dim L2 As New Label With {.Text = "Tag da escludere", .Location = New Point(500, 8), .AutoSize = True}
+        CercaInclusi.SetBounds(8, 30, 390, 25)
+        CercaEsclusi.SetBounds(500, 30, 300, 25)
+        CercaInclusi.ReadOnly = True
+        CercaEsclusi.ReadOnly = True
+        BtnInclusi.SetBounds(402, 29, 34, 26)
+        BtnEsclusi.SetBounds(804, 29, 34, 26)
+        BtnInclusi.Text = "..."
+        BtnEsclusi.Text = "..."
+        ModoOR.Text = "OR"
+        ModoOR.SetBounds(440, 30, 58, 25)
+        Advanced.Text = "Advanced"
+        Advanced.SetBounds(850, 8, 110, 25)
+        ResetFiltri.Text = "Azzera filtri"
+        ResetFiltri.SetBounds(850, 35, 110, 28)
+        Button1.Location = New Point(980, 35)
+        Button1.Visible = True
+        Periodo.Text = "Periodo dal"
+        Periodo.SetBounds(8, AltezzaFiltriBase + 4, 105, 25)
+        Dal.SetBounds(115, AltezzaFiltriBase + 4, 80, 25)
+        Dim LAl As New Label With {.Text = "Al", .AutoSize = True, .Location = New Point(202, AltezzaFiltriBase + 8)}
+        Al.SetBounds(225, AltezzaFiltriBase + 4, 80, 25)
+        Dal.DropDownStyle = ComboBoxStyle.DropDownList
+        Al.DropDownStyle = ComboBoxStyle.DropDownList
+        NoteFiltro.Text = "Cerca nelle note"
+        NoteFiltro.SetBounds(330, AltezzaFiltriBase + 4, 145, 25)
+        TestoNote.SetBounds(480, AltezzaFiltriBase + 4, 480, 25)
+        PnlFiltri.Controls.AddRange(New Control() {L1, L2, CercaInclusi, CercaEsclusi, BtnInclusi, BtnEsclusi, ModoOR, Advanced, ResetFiltri, Periodo, Dal, LAl, Al, NoteFiltro, TestoNote})
+        AddHandler Advanced.CheckedChanged, Sub()
+                                                Dim Delta As Integer = If(Advanced.Checked, 38, 0)
+                                                Dim Spostamento As Integer = AltezzaFiltriBase + Delta - PnlFiltri.Height
+                                                PnlFiltri.Height = AltezzaFiltriBase + Delta
+                                                For Each C As Control In New Control() {PnlElenco, PnlDettaglio, PnlFoto, PnlStato}
+                                                    C.Top += Spostamento
+                                                Next
+                                                ClientSize = New Size(ClientSize.Width, AltezzaBase + Delta)
+                                                LAl.Visible = Advanced.Checked
+                                                AggiornaAdvanced()
+                                                ApplicaFiltri()
+                                            End Sub
+        AddHandler BtnInclusi.Click, Sub() SelezionaTagFiltro(Inclusi, CercaInclusi)
+        AddHandler BtnEsclusi.Click, Sub() SelezionaTagFiltro(Esclusi, CercaEsclusi)
+        AddHandler ModoOR.CheckedChanged, Sub() ApplicaFiltri()
+        AddHandler Periodo.CheckedChanged, Sub()
+                                              AggiornaAdvanced()
+                                              ApplicaFiltri()
+                                          End Sub
+        AddHandler NoteFiltro.CheckedChanged, Sub()
+                                                 AggiornaAdvanced()
+                                                 ApplicaFiltri()
+                                             End Sub
+        AddHandler Dal.SelectedIndexChanged, Sub() ApplicaFiltri()
+        AddHandler Al.SelectedIndexChanged, Sub() ApplicaFiltri()
+        AddHandler TestoNote.TextChanged, Sub()
+                                             TimerFiltri.Stop()
+                                             TimerFiltri.Start()
+                                         End Sub
+        AddHandler TimerFiltri.Tick, Sub()
+                                        TimerFiltri.Stop()
+                                        ApplicaFiltri()
+                                    End Sub
+        AddHandler ResetFiltri.Click, Sub()
+                                         Inclusi.Clear()
+                                         Esclusi.Clear()
+                                         CercaInclusi.Clear()
+                                         CercaEsclusi.Clear()
+                                         ModoOR.Checked = False
+                                         Periodo.Checked = False
+                                         NoteFiltro.Checked = False
+                                         TestoNote.Clear()
+                                         Advanced.Checked = False
+                                         CaricaAnniFiltro()
+                                         ApplicaFiltri()
+                                     End Sub
+        LAl.Visible = False
+        AggiornaAdvanced()
+    End Sub
+
+    Private Sub AggiornaAdvanced()
+        For Each C As Control In New Control() {Periodo, Dal, Al, NoteFiltro, TestoNote}
+            C.Visible = Advanced.Checked
+        Next
+        Dal.Enabled = Periodo.Checked
+        Al.Enabled = Periodo.Checked
+        TestoNote.Enabled = NoteFiltro.Checked
+    End Sub
+
+    Private Sub CaricaAnniFiltro()
+        AggiornaFiltri = True
+        Try
+            Dim Anni As New SortedSet(Of Integer)
+            For Each R As DataRow In ArchivioCompleto.Rows
+                Anni.Add(Convert.ToInt32(R("ANNO")))
+            Next
+            Dal.Items.Clear()
+            Al.Items.Clear()
+            For Each A As Integer In Anni
+                Dal.Items.Add(A)
+                Al.Items.Add(A)
+            Next
+            If Anni.Count > 0 Then
+                Dal.SelectedIndex = 0
+                Al.SelectedIndex = Al.Items.Count - 1
+            End If
+        Finally
+            AggiornaFiltri = False
+        End Try
+    End Sub
+
+    Private Sub SelezionaTagFiltro(Scelti As HashSet(Of String), Campo As TextBox)
+        Dim Tags = DizionarioTag()
+        Dim Temporanei As New HashSet(Of String)(Scelti, StringComparer.Ordinal)
+        Using F As New Form With {.Text = "Seleziona tag", .ClientSize = New Size(420, 440), .StartPosition = FormStartPosition.CenterParent}
+            Dim Cerca As New TextBox With {.Location = New Point(10, 10), .Width = 400, .CharacterCasing = CharacterCasing.Upper}
+            Dim Lista As New CheckedListBox With {.Location = New Point(10, 42), .Size = New Size(400, 350), .CheckOnClick = True}
+            Dim OK As New Button With {.Text = "Applica", .Location = New Point(240, 400), .DialogResult = DialogResult.OK}
+            Dim Annulla As New Button With {.Text = "Annulla", .Location = New Point(325, 400), .DialogResult = DialogResult.Cancel}
+            Dim Nomi As New List(Of String)
+            Dim Caricamento As Boolean
+            Dim Aggiorna As Action = Sub()
+                                         Caricamento = True
+                                         Lista.Items.Clear()
+                                         Nomi.Clear()
+                                         For Each T In Tags
+                                             If T.Key.Contains(Cerca.Text.Trim(), StringComparison.OrdinalIgnoreCase) Then
+                                                 Nomi.Add(T.Key)
+                                                 Lista.Items.Add(T.Key & " (" & T.Value.ToString() & ")", Temporanei.Contains(T.Key))
+                                             End If
+                                         Next
+                                         Caricamento = False
+                                     End Sub
+            AddHandler Lista.ItemCheck, Sub(o, e)
+                                           If Caricamento Then Return
+                                           If e.NewValue = CheckState.Checked Then
+                                               Temporanei.Add(Nomi(e.Index))
+                                           Else
+                                               Temporanei.Remove(Nomi(e.Index))
+                                           End If
+                                       End Sub
+            AddHandler Cerca.TextChanged, Sub() Aggiorna()
+            F.Controls.AddRange(New Control() {Cerca, Lista, OK, Annulla})
+            F.AcceptButton = OK
+            F.CancelButton = Annulla
+            Aggiorna()
+            If F.ShowDialog(Me) <> DialogResult.OK Then Return
+        End Using
+        Scelti.Clear()
+        Scelti.UnionWith(Temporanei)
+        Campo.Text = String.Join(";", Scelti)
+        ApplicaFiltri()
+    End Sub
+
+    Private Sub ApplicaFiltri()
+        If AggiornaFiltri OrElse InModifica OrElse ArchivioCompleto Is Nothing Then Return
+        Dim Righe As New List(Of DataRow)
+        Dim Vista As DataView = ArchivioCompleto.DefaultView
+        Dim IDs As New List(Of String)
+        For Each R As DataRow In ArchivioCompleto.Rows
+            Dim Tags As New HashSet(Of String)(SeparaTag(R("TAG").ToString()), StringComparer.Ordinal)
+            If Inclusi.Count > 0 Then
+                If ModoOR.Checked Then
+                    If Not Tags.Overlaps(Inclusi) Then Continue For
+                Else
+                    If Not Inclusi.IsSubsetOf(Tags) Then Continue For
+                End If
+            End If
+            If Tags.Overlaps(Esclusi) Then Continue For
+            If Advanced.Checked AndAlso Periodo.Checked AndAlso Dal.SelectedItem IsNot Nothing AndAlso Al.SelectedItem IsNot Nothing Then
+                Dim A As Integer = Convert.ToInt32(R("ANNO"))
+                Dim Minimo As Integer = Convert.ToInt32(Dal.SelectedItem)
+                Dim Massimo As Integer = Convert.ToInt32(Al.SelectedItem)
+                If A < Minimo OrElse A > Massimo Then Continue For
+            End If
+            If Advanced.Checked AndAlso NoteFiltro.Checked AndAlso Not R("NOTE").ToString().Contains(TestoNote.Text.Trim(), StringComparison.OrdinalIgnoreCase) Then Continue For
+            Righe.Add(R)
+            IDs.Add(Convert.ToInt64(R("ID")).ToString(System.Globalization.CultureInfo.InvariantCulture))
+        Next
+        AggiornaFiltri = True
+        Try
+            Vista.RowFilter = If(IDs.Count = 0, "1 = 0", "ID IN (" & String.Join(",", IDs) & ")")
+            If DgvCartelle.DataSource IsNot Vista Then DgvCartelle.DataSource = Vista
+            DgvCartelle.ClearSelection()
+            DgvCartelle.CurrentCell = Nothing
+            CaricaAlbero(Righe)
+            ContaRisultati(Righe)
+        Finally
+            AggiornaFiltri = False
+        End Try
+        VisualizzaDettaglio(Nothing)
+    End Sub
+
+    Private Sub ContaRisultati(Righe As List(Of DataRow))
 
         Dim TotFoto As Long = 0
         Dim TotCatalogate As Integer = 0
 
-        For Each Riga As DataRow In Tabella.Rows
+        For Each Riga As DataRow In Righe
             If Not Riga.IsNull("TOT_FOTO") Then
                 TotFoto += Convert.ToInt64(Riga("TOT_FOTO"))
             End If
@@ -61,13 +285,13 @@ Public Class Form1
             End If
         Next
 
-        StatoCartelle.Text = "Cartelle: " & Tabella.Rows.Count.ToString("N0")
+        StatoCartelle.Text = "Cartelle: " & Righe.Count.ToString("N0")
         StatoFoto.Text = "Foto: " & TotFoto.ToString("N0")
         StatoCatalogate.Text = "Catalogate: " & TotCatalogate.ToString("N0")
 
     End Sub
 
-    Private Sub CaricaAlbero(Tabella As DataTable)
+    Private Sub CaricaAlbero(Righe As IEnumerable(Of DataRow))
 
         TrvCartelle.BeginUpdate()
         Try
@@ -75,7 +299,7 @@ Public Class Form1
 
             Dim Anni As New Dictionary(Of Integer, TreeNode)
 
-            For Each Riga As DataRow In Tabella.Rows
+            For Each Riga As DataRow In Righe
                 Dim Anno As Integer = Convert.ToInt32(Riga("ANNO"))
                 Dim NodoAnno As TreeNode = Nothing
 
@@ -127,12 +351,12 @@ Public Class Form1
     End Sub
 
     Private Sub TrvCartelle_AfterSelect(sender As Object, e As TreeViewEventArgs) Handles TrvCartelle.AfterSelect
-        If InModifica OrElse Not TrvCartelle.Visible Then Return
+        If AggiornaFiltri OrElse InModifica OrElse Not TrvCartelle.Visible Then Return
         VisualizzaDettaglio(TryCast(e.Node.Tag, DataRow))
     End Sub
 
     Private Sub DgvCartelle_SelectionChanged(sender As Object, e As EventArgs) Handles DgvCartelle.SelectionChanged
-        If InModifica OrElse Not DgvCartelle.Visible Then Return
+        If AggiornaFiltri OrElse InModifica OrElse Not DgvCartelle.Visible Then Return
         VisualizzaSelezioneElenco()
     End Sub
 
@@ -492,8 +716,8 @@ Public Class Form1
 
     Private Function DizionarioTag() As SortedDictionary(Of String, Integer)
         Dim Risultato As New SortedDictionary(Of String, Integer)(StringComparer.CurrentCulture)
-        If RigaCorrente Is Nothing Then Return Risultato
-        For Each Riga As DataRow In RigaCorrente.Table.Rows
+        If ArchivioCompleto Is Nothing Then Return Risultato
+        For Each Riga As DataRow In ArchivioCompleto.Rows
             For Each T As String In SeparaTag(Riga("TAG").ToString())
                 If Not Risultato.ContainsKey(T) Then Risultato.Add(T, 0)
                 Risultato(T) += 1
@@ -705,6 +929,7 @@ Public Class Form1
         StatoCatalogate.Text = "Catalogate: " & TotCatalogate.ToString("N0")
 
         VisualizzaDettaglio(Riga)
+        ApplicaFiltri()
     End Sub
 
     Private Sub Form1_FormClosing(sender As Object, e As FormClosingEventArgs) Handles MyBase.FormClosing
