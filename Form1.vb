@@ -1244,11 +1244,16 @@ Public Class Form1
             Return
         End If
 
-        Dim TagNormalizzati As String = String.Join(";", SeparaTag(TxtTag.Text))
+        Dim TagsSalvataggio As List(Of String) = SeparaTag(TxtTag.Text)
+        Dim PartiFolder As String() = RigaCorrente("FOLDER").ToString().Split(New Char() {"\"c, "/"c}, StringSplitOptions.RemoveEmptyEntries)
+        Dim CellAutomatico As Boolean = ChkCatalogato.Checked AndAlso PartiFolder.Length >= 2 AndAlso
+            String.Equals(PartiFolder(1), "CELL", StringComparison.OrdinalIgnoreCase)
+        If CellAutomatico AndAlso Not TagsSalvataggio.Contains("CELL") Then TagsSalvataggio.Add("CELL")
+        Dim TagNormalizzati As String = String.Join(";", TagsSalvataggio)
         Dim Esistenti = DizionarioTag()
         Dim Nuovi As New List(Of String)
         For Each T As String In SeparaTag(TagNormalizzati)
-            If Not Esistenti.ContainsKey(T) Then Nuovi.Add(T)
+            If Not Esistenti.ContainsKey(T) AndAlso Not (CellAutomatico AndAlso T = "CELL") Then Nuovi.Add(T)
         Next
         If Nuovi.Count > 0 AndAlso MessageBox.Show("Creare i nuovi tag?" & Environment.NewLine & String.Join(Environment.NewLine, Nuovi), "Nuovi tag", MessageBoxButtons.YesNo, MessageBoxIcon.Question) <> DialogResult.Yes Then Return
         Dim Riga As DataRow = RigaCorrente
