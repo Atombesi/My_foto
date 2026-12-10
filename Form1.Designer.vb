@@ -31,6 +31,7 @@ Partial Class Form1
         ModoOR = New CheckBox()
         Advanced = New CheckBox()
         ResetFiltri = New Button()
+        BtnEsploraFoto = New Button()
         NascondiCell = New CheckBox()
         SoloDaCatalogare = New CheckBox()
         AnniCrescenti = New CheckBox()
@@ -282,6 +283,12 @@ Partial Class Form1
         Comprimi.Size = New Size(164, 22)
         Comprimi.Text = "Comprimi albero"
         ' 
+        ' BtnEsploraFoto
+        BtnEsploraFoto.Location = New Point(975, 29)
+        BtnEsploraFoto.Name = "BtnEsploraFoto"
+        BtnEsploraFoto.Size = New Size(140, 32)
+        BtnEsploraFoto.Text = "Esplora foto"
+        BtnEsploraFoto.UseVisualStyleBackColor = True
         ' PnlFiltri
         ' 
         PnlFiltri.BackColor = Color.FromArgb(CByte(230), CByte(235), CByte(241))
@@ -294,6 +301,7 @@ Partial Class Form1
         PnlFiltri.Controls.Add(ModoOR)
         PnlFiltri.Controls.Add(Advanced)
         PnlFiltri.Controls.Add(ResetFiltri)
+        PnlFiltri.Controls.Add(BtnEsploraFoto)
         PnlFiltri.Controls.Add(Periodo)
         PnlFiltri.Controls.Add(Dal)
         PnlFiltri.Controls.Add(LAl)
@@ -594,6 +602,7 @@ Partial Class Form1
     Friend WithEvents ModoOR As CheckBox
     Friend WithEvents Advanced As CheckBox
     Friend WithEvents ResetFiltri As Button
+    Friend WithEvents BtnEsploraFoto As Button
     Friend WithEvents NascondiCell As CheckBox
     Friend WithEvents SoloDaCatalogare As CheckBox
     Friend WithEvents AnniCrescenti As CheckBox
