@@ -489,7 +489,8 @@ Partial Class Form1
         ' 
         ' LblZip
         ' 
-        LblZip.ForeColor = Color.Firebrick
+        LblZip.ForeColor = Color.Red
+        LblZip.Font = New Font(LblZip.Font, FontStyle.Bold)
         LblZip.Location = New Point(189, 18)
         LblZip.Name = "LblZip"
         LblZip.Size = New Size(147, 18)
