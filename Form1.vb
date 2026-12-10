@@ -122,6 +122,55 @@ Public Class Form1
         AddHandler BtnEsploraFoto.Click, AddressOf ApriEsploraFoto
     End Sub
 
+    Private Sub BtnCreaZip_Click(sender As Object, e As EventArgs) Handles BtnCreaZip.Click
+        If InModifica OrElse RigaCorrente Is Nothing Then Return
+        If String.IsNullOrWhiteSpace(Gbl_PathMiniature) OrElse String.IsNullOrWhiteSpace(Gbl_PathArchivio) Then
+            MessageBox.Show("Configurare i percorsi nel file INI.")
+            Return
+        End If
+        Dim Riga As DataRow = RigaCorrente
+        If MessageBox.Show("Creare o rigenerare lo ZIP della cartella selezionata?", "Crea ZIP",
+                           MessageBoxButtons.YesNo, MessageBoxIcon.Question) <> DialogResult.Yes Then Return
+        Try
+            If Riga.IsNull("ID_ZIP") Then
+                Dim Massimo As Long = 0
+                If Directory.Exists(Gbl_PathMiniature) Then
+                    For Each Nome As String In Directory.EnumerateFiles(Gbl_PathMiniature, "*.zip")
+                        Dim Numero As Long
+                        If Long.TryParse(Path.GetFileNameWithoutExtension(Nome), Numero) Then Massimo = Math.Max(Massimo, Numero)
+                    Next
+                End If
+                Using Connessione As New SqliteConnection(New SqliteConnectionStringBuilder With {.DataSource = Gbl_PathDatabase, .Mode = SqliteOpenMode.ReadWrite}.ToString())
+                    Connessione.Open()
+                    Using Transazione = Connessione.BeginTransaction()
+                        Using Comando = Connessione.CreateCommand()
+                            Comando.Transaction = Transazione
+                            Comando.CommandText = "SELECT MAX(COALESCE(ID_ZIP, 0), ID) FROM MAIN ORDER BY MAX(COALESCE(ID_ZIP, 0), ID) DESC LIMIT 1"
+                            Dim Valore = Comando.ExecuteScalar()
+                            If Valore IsNot Nothing AndAlso Valore IsNot DBNull.Value Then Massimo = Math.Max(Massimo, Convert.ToInt64(Valore))
+                            Dim Nuovo As Long = Massimo + 1
+                            Comando.CommandText = "UPDATE MAIN SET ID_ZIP = @ZIP WHERE ID = @ID AND ID_ZIP IS NULL"
+                            Comando.Parameters.AddWithValue("@ZIP", Nuovo)
+                            Comando.Parameters.AddWithValue("@ID", Riga("ID"))
+                            If Comando.ExecuteNonQuery() <> 1 Then Throw New InvalidOperationException("Associazione ZIP non aggiornata.")
+                            Transazione.Commit()
+                            Riga("ID_ZIP") = Nuovo
+                        End Using
+                    End Using
+                End Using
+            End If
+            Dim Tabella As DataTable = Riga.Table.Clone()
+            Tabella.ImportRow(Riga)
+            Using F As New Form_CreaMiniature(Tabella, True)
+                F.ShowDialog(Me)
+            End Using
+            AggiornaZipPresenti()
+            ApplicaFiltri(True)
+        Catch ex As Exception
+            MessageBox.Show(ex.Message)
+        End Try
+    End Sub
+
     Private Sub AvviaCreaMiniature(sender As Object, e As EventArgs)
         If InModifica Then Return
         If String.IsNullOrWhiteSpace(Gbl_PathMiniature) OrElse String.IsNullOrWhiteSpace(Gbl_PathArchivio) Then
@@ -708,7 +757,7 @@ Public Class Form1
                 LblZip.ForeColor = Color.ForestGreen
             Case 1
                 LblZip.Text = Testo & "  ⚠"
-                LblZip.ForeColor = Color.DarkGoldenrod
+                LblZip.ForeColor = Color.DarkOrange
             Case Else
                 LblZip.Text = Testo & "  ✗"
                 LblZip.ForeColor = Color.Red
