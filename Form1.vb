@@ -6,33 +6,16 @@ Imports System.Threading.Tasks
 Public Class Form1
     Private IconeAlbero As ImageList
     Private ReadOnly SuggerimentiTag As New ListBox()
-    Private ReadOnly ElencoTag As New Button()
     Private AggiornamentoTag As Boolean
     Private ReadOnly SuggerimentiRicerca As New ListBox()
     Private CampoRicercaAttivo As TextBox
     Private BloccoSuggerimentiRicerca As Boolean
     Private ReadOnly ColoriFuoco As New Dictionary(Of TextBox, Color)
-    Private ReadOnly NascondiCell As New CheckBox()
-    Private ReadOnly AnniCrescenti As New CheckBox()
-    Private ReadOnly SoloDaCatalogare As New CheckBox()
-    Private ReadOnly MenuArchivio As New ToolStripMenuItem("Archivio")
     Private PreferenzeCaricate As Boolean
     Private ArchivioCompleto As DataTable
     Private AggiornaFiltri As Boolean
     Private ReadOnly TagInclusi As New CheckedListBox()
     Private ReadOnly TagEsclusi As New CheckedListBox()
-    Private ReadOnly CercaInclusi As New TextBox()
-    Private ReadOnly CercaEsclusi As New TextBox()
-    Private ReadOnly BtnInclusi As New Button()
-    Private ReadOnly BtnEsclusi As New Button()
-    Private ReadOnly ModoOR As New CheckBox()
-    Private ReadOnly Advanced As New CheckBox()
-    Private ReadOnly Periodo As New CheckBox()
-    Private ReadOnly NoteFiltro As New CheckBox()
-    Private ReadOnly Dal As New ComboBox()
-    Private ReadOnly Al As New ComboBox()
-    Private ReadOnly TestoNote As New TextBox()
-    Private ReadOnly ResetFiltri As New Button()
     Private ReadOnly TimerFiltri As New System.Windows.Forms.Timer With {.Interval = 300}
     Private ReadOnly Inclusi As New HashSet(Of String)(StringComparer.Ordinal)
     Private ReadOnly Esclusi As New HashSet(Of String)(StringComparer.Ordinal)
@@ -87,27 +70,10 @@ Public Class Form1
     End Sub
 
     Private Sub InizializzaMenu()
-        Dim Barra As New MenuStrip With {.Dock = DockStyle.None, .Location = New Point(0, 0), .Width = ClientSize.Width}
-        Dim Scansione As New ToolStripMenuItem("Scansiona archivio")
-        Dim Esci As New ToolStripMenuItem("Esci")
         AddHandler Scansione.Click, AddressOf Button1_Click
         AddHandler Esci.Click, Sub() Close()
-        MenuArchivio.DropDownItems.AddRange(New ToolStripItem() {Scansione, Esci})
-        Dim Visualizzazione As New ToolStripMenuItem("Visualizzazione")
-        Dim Espandi As New ToolStripMenuItem("Espandi albero")
-        Dim Comprimi As New ToolStripMenuItem("Comprimi albero")
         AddHandler Espandi.Click, Sub() TrvCartelle.ExpandAll()
         AddHandler Comprimi.Click, Sub() TrvCartelle.CollapseAll()
-        Visualizzazione.DropDownItems.AddRange(New ToolStripItem() {Espandi, Comprimi})
-        Barra.Items.AddRange(New ToolStripItem() {MenuArchivio, Visualizzazione})
-        Controls.Add(Barra)
-        MainMenuStrip = Barra
-        Barra.BringToFront()
-        Dim Delta As Integer = Barra.Height
-        For Each C As Control In New Control() {PnlFiltri, PnlElenco, PnlDettaglio, PnlFoto, PnlStato}
-            C.Top += Delta
-        Next
-        ClientSize = New Size(ClientSize.Width, ClientSize.Height + Delta)
     End Sub
 
     Private Sub CaricaPreferenzeVisualizzazione()
@@ -132,49 +98,16 @@ Public Class Form1
     End Sub
 
     Private Sub InizializzaFiltri()
-        AltezzaBase = ClientSize.Height
-        AltezzaFiltriBase = PnlFiltri.Height
-        For Each C As Control In PnlFiltri.Controls
-            C.Visible = False
+        AltezzaBase = ClientSize.Height - 38
+        AltezzaFiltriBase = PnlFiltri.Height - 38
+        For Each C As Control In New Control() {PnlElenco, PnlDettaglio, PnlFoto, PnlStato}
+            C.Top -= 38
         Next
-        Dim L1 As New Label With {.Text = "Tag da cercare", .Location = New Point(8, 8), .AutoSize = True}
-        Dim L2 As New Label With {.Text = "Tag da escludere", .Location = New Point(500, 8), .AutoSize = True}
-        CercaInclusi.SetBounds(8, 30, 390, 25)
-        CercaEsclusi.SetBounds(500, 30, 300, 25)
-        CercaInclusi.CharacterCasing = CharacterCasing.Upper
-        CercaEsclusi.CharacterCasing = CharacterCasing.Upper
-        BtnInclusi.SetBounds(402, 29, 34, 26)
-        BtnEsclusi.SetBounds(804, 29, 34, 26)
-        BtnInclusi.Text = "..."
-        BtnEsclusi.Text = "..."
-        ModoOR.Text = "OR"
-        ModoOR.SetBounds(440, 30, 58, 25)
-        Advanced.Text = "Advanced"
-        Advanced.SetBounds(850, 8, 110, 25)
-        ResetFiltri.Text = "Azzera filtri"
-        ResetFiltri.SetBounds(850, 35, 110, 28)
-        NascondiCell.Text = "Nascondi CELL"
-        AnniCrescenti.Text = "Anni crescenti"
-        SoloDaCatalogare.Text = "Solo da catalogare"
-        NascondiCell.SetBounds(980, 4, 205, 24)
-        AnniCrescenti.SetBounds(176, 8, 205, 24)
-        SoloDaCatalogare.SetBounds(980, 52, 205, 24)
-        PnlFiltri.Controls.AddRange(New Control() {NascondiCell, SoloDaCatalogare})
-        PnlElenco.Controls.Add(AnniCrescenti)
+        PnlFiltri.Height = AltezzaFiltriBase
+        ClientSize = New Size(ClientSize.Width, AltezzaBase)
         For Each C As CheckBox In New CheckBox() {NascondiCell, AnniCrescenti, SoloDaCatalogare}
             AddHandler C.CheckedChanged, AddressOf PreferenzeVisualizzazioneChanged
         Next
-        Periodo.Text = "Periodo dal"
-        Periodo.SetBounds(8, AltezzaFiltriBase + 4, 105, 25)
-        Dal.SetBounds(115, AltezzaFiltriBase + 4, 80, 25)
-        Dim LAl As New Label With {.Text = "Al", .AutoSize = True, .Location = New Point(202, AltezzaFiltriBase + 8)}
-        Al.SetBounds(225, AltezzaFiltriBase + 4, 80, 25)
-        Dal.DropDownStyle = ComboBoxStyle.DropDownList
-        Al.DropDownStyle = ComboBoxStyle.DropDownList
-        NoteFiltro.Text = "Cerca nelle note"
-        NoteFiltro.SetBounds(330, AltezzaFiltriBase + 4, 145, 25)
-        TestoNote.SetBounds(480, AltezzaFiltriBase + 4, 480, 25)
-        PnlFiltri.Controls.AddRange(New Control() {L1, L2, CercaInclusi, CercaEsclusi, BtnInclusi, BtnEsclusi, ModoOR, Advanced, ResetFiltri, Periodo, Dal, LAl, Al, NoteFiltro, TestoNote})
         AddHandler Advanced.CheckedChanged, Sub()
                                                 Dim Delta As Integer = If(Advanced.Checked, 38, 0)
                                                 Dim Spostamento As Integer = AltezzaFiltriBase + Delta - PnlFiltri.Height
@@ -1074,13 +1007,7 @@ Public Class Form1
     End Sub
 
     Private Sub InizializzaTag()
-        TxtTag.CharacterCasing = CharacterCasing.Upper
-        TxtTag.Width -= 38
-        ElencoTag.Text = "..."
-        ElencoTag.Size = New Size(34, TxtTag.Height)
-        ElencoTag.Location = New Point(TxtTag.Right + 4, TxtTag.Top)
         ElencoTag.Enabled = False
-        PnlDettaglio.Controls.Add(ElencoTag)
         SuggerimentiTag.Visible = False
         SuggerimentiTag.IntegralHeight = False
         SuggerimentiTag.Size = New Size(TxtTag.Width, 130)
@@ -1249,8 +1176,6 @@ Public Class Form1
         BtnEdit.Enabled = Not Attiva AndAlso RigaCorrente IsNot Nothing
         BtnSalva.Enabled = Attiva
         BtnAnnulla.Enabled = Attiva
-        BtnAggiungiImmagine.Visible = False
-        FlpMiniature.Height = 158
         PnlElenco.Enabled = Not Attiva
         PnlFiltri.Enabled = Not Attiva
         If MainMenuStrip IsNot Nothing Then MainMenuStrip.Enabled = Not Attiva
@@ -1335,7 +1260,7 @@ Public Class Form1
         End If
     End Sub
 
-    Private Sub Button1_Click(sender As Object, e As EventArgs) Handles Button1.Click
+    Private Sub Button1_Click(sender As Object, e As EventArgs)
         Try
 
             Dim Totale As Integer
