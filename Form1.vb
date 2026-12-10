@@ -157,9 +157,10 @@ Public Class Form1
         AnniCrescenti.Text = "Anni crescenti"
         SoloDaCatalogare.Text = "Solo da catalogare"
         NascondiCell.SetBounds(980, 4, 205, 24)
-        AnniCrescenti.SetBounds(980, 28, 205, 24)
+        AnniCrescenti.SetBounds(176, 8, 205, 24)
         SoloDaCatalogare.SetBounds(980, 52, 205, 24)
-        PnlFiltri.Controls.AddRange(New Control() {NascondiCell, AnniCrescenti, SoloDaCatalogare})
+        PnlFiltri.Controls.AddRange(New Control() {NascondiCell, SoloDaCatalogare})
+        PnlElenco.Controls.Add(AnniCrescenti)
         For Each C As CheckBox In New CheckBox() {NascondiCell, AnniCrescenti, SoloDaCatalogare}
             AddHandler C.CheckedChanged, AddressOf PreferenzeVisualizzazioneChanged
         Next
