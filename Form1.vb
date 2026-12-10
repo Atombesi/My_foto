@@ -837,7 +837,7 @@ Public Class Form1
         If Not File.Exists(PercorsoZip) Then Return 2
         Try
             Dim Attesi As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase)
-            For Each Nome As String In ElencoFotoOriginali(PercorsoOriginali)
+            For Each Nome As String In ElencoFotoPerZip(PercorsoOriginali)
                 Attesi.Add(Path.GetFileName(Nome) & ".jpg")
             Next
             Using Zip As System.IO.Compression.ZipArchive = System.IO.Compression.ZipFile.OpenRead(PercorsoZip)
@@ -1100,6 +1100,14 @@ Public Class Form1
             Richiesta.Dispose()
         End Try
     End Sub
+
+    Public Shared Function ElencoFotoPerZip(Percorso As String) As String()
+        Dim Files As New List(Of String)
+        For Each Nome As String In ElencoFotoOriginali(Percorso)
+            If Not Gbl_MiniatureExcludeExtensions.Contains(Path.GetExtension(Nome)) Then Files.Add(Nome)
+        Next
+        Return Files.ToArray()
+    End Function
 
     Public Shared Function ElencoFotoOriginali(Percorso As String) As String()
         Dim Estensioni As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase) From {
