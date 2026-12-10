@@ -15,6 +15,7 @@ Public Class Form_VerificaZip
     Private ReadOnly Risultati As New DataGridView()
     Private ReadOnly BtnChiudi As New Button()
     Private Attivo As Boolean = True
+    Public Event ApriCartella(ID As Long)
 
     Public Sub New(Tabella As DataTable)
         Dati = Tabella.Copy()
@@ -32,6 +33,8 @@ Public Class Form_VerificaZip
         Risultati.SetBounds(12, 88, 876, 410)
         Risultati.Anchor = AnchorStyles.Top Or AnchorStyles.Bottom Or AnchorStyles.Left Or AnchorStyles.Right
         Risultati.ReadOnly = True
+        Risultati.SelectionMode = DataGridViewSelectionMode.FullRowSelect
+        AddHandler Risultati.CellClick, AddressOf SelezionaCartella
         Risultati.AllowUserToAddRows = False
         Risultati.AllowUserToDeleteRows = False
         Risultati.RowHeadersVisible = False
@@ -47,6 +50,25 @@ Public Class Form_VerificaZip
         BtnChiudi.Text = "Interrompi"
         Controls.AddRange(New Control() {Stato, Barra, Risultati, BtnChiudi})
         AddHandler BtnChiudi.Click, AddressOf Chiudi
+    End Sub
+
+    Private Sub SelezionaCartella(sender As Object, e As DataGridViewCellEventArgs)
+        If e.RowIndex < 0 Then Return
+        Dim ID = Risultati.Rows(e.RowIndex).Tag
+        If ID IsNot Nothing Then RaiseEvent ApriCartella(Convert.ToInt64(ID))
+    End Sub
+
+    Public Sub AggiornaCartella(ID As Long, IDZip As String, Esito As Integer)
+        For Each R As DataGridViewRow In Risultati.Rows
+            If R.Tag Is Nothing OrElse Convert.ToInt64(R.Tag) <> ID Then Continue For
+            R.Cells(0).Value = IDZip
+            If Esito = 0 Then
+                R.Cells(2).Value = "Risolto"
+                R.DefaultCellStyle.ForeColor = Color.ForestGreen
+            Else
+                R.Cells(2).Value = If(Esito = 1, "Contenuto diverso o non verificabile", "ZIP mancante")
+            End If
+        Next
     End Sub
 
     Private Sub Chiudi(sender As Object, e As EventArgs)
@@ -67,6 +89,7 @@ Public Class Form_VerificaZip
     End Sub
 
     Private Class Avanzamento
+        Public ID As Nullable(Of Long)
         Public Numero As Integer
         Public IDZip As String
         Public Folder As String
@@ -77,7 +100,10 @@ Public Class Form_VerificaZip
         Stato.Text = "Verifica in corso..."
         Dim P As New Progress(Of Avanzamento)(Sub(A)
             Barra.Value = Math.Min(Barra.Maximum, A.Numero)
-            If A.Anomalia <> "" Then Risultati.Rows.Add(A.IDZip, A.Folder, A.Anomalia)
+            If A.Anomalia <> "" Then
+                Dim Indice As Integer = Risultati.Rows.Add(A.IDZip, A.Folder, A.Anomalia)
+                Risultati.Rows(Indice).Tag = If(A.ID.HasValue, CObj(A.ID.Value), Nothing)
+            End If
         End Sub)
         Try
             Stato.Text = Await Task.Run(Function() Verifica(P, StopVerifica.Token))
@@ -101,7 +127,7 @@ Public Class Form_VerificaZip
         For Each R As DataRow In Dati.Rows
             Token.ThrowIfCancellationRequested()
             Numero += 1
-            Dim A As New Avanzamento With {.Numero = Numero, .Folder = R("FOLDER").ToString(), .IDZip = "", .Anomalia = ""}
+            Dim A As New Avanzamento With {.ID = Convert.ToInt64(R("ID")), .Numero = Numero, .Folder = R("FOLDER").ToString(), .IDZip = "", .Anomalia = ""}
             If R.IsNull("ID_ZIP") Then
                 NonAssociati += 1
                 A.Anomalia = "ZIP non associato"
