@@ -159,6 +159,15 @@ Partial Class Form1
         ResetFiltri.TabIndex = 8
         ResetFiltri.Text = "Azzera filtri"
         ' 
+        ' BtnEsploraFoto
+        ' 
+        BtnEsploraFoto.Location = New Point(975, 29)
+        BtnEsploraFoto.Name = "BtnEsploraFoto"
+        BtnEsploraFoto.Size = New Size(140, 32)
+        BtnEsploraFoto.TabIndex = 9
+        BtnEsploraFoto.Text = "Esplora foto"
+        BtnEsploraFoto.UseVisualStyleBackColor = True
+        ' 
         ' NascondiCell
         ' 
         NascondiCell.Location = New Point(7, 6)
@@ -259,7 +268,11 @@ Partial Class Form1
         Scansione.Name = "Scansione"
         Scansione.Size = New Size(172, 22)
         Scansione.Text = "Scansiona archivio"
+        ' 
+        ' CreaMiniature
+        ' 
         CreaMiniature.Name = "CreaMiniature"
+        CreaMiniature.Size = New Size(172, 22)
         CreaMiniature.Text = "Crea miniature"
         ' 
         ' Esci
@@ -287,12 +300,6 @@ Partial Class Form1
         Comprimi.Size = New Size(164, 22)
         Comprimi.Text = "Comprimi albero"
         ' 
-        ' BtnEsploraFoto
-        BtnEsploraFoto.Location = New Point(975, 29)
-        BtnEsploraFoto.Name = "BtnEsploraFoto"
-        BtnEsploraFoto.Size = New Size(140, 32)
-        BtnEsploraFoto.Text = "Esplora foto"
-        BtnEsploraFoto.UseVisualStyleBackColor = True
         ' PnlFiltri
         ' 
         PnlFiltri.BackColor = Color.FromArgb(CByte(230), CByte(235), CByte(241))
@@ -479,12 +486,15 @@ Partial Class Form1
         ChkCatalogato.Size = New Size(150, 28)
         ChkCatalogato.TabIndex = 11
         ChkCatalogato.Text = "Catalogato"
-        LblZip.Location = New Point(165, 560)
-        LblZip.Size = New Size(171, 28)
-        LblZip.Name = "LblZip"
+        ' 
+        ' LblZip
+        ' 
         LblZip.ForeColor = Color.Firebrick
+        LblZip.Location = New Point(189, 18)
+        LblZip.Name = "LblZip"
+        LblZip.Size = New Size(147, 18)
+        LblZip.TabIndex = 19
         LblZip.TextAlign = ContentAlignment.MiddleLeft
-        LblZip.Visible = True
         ' 
         ' BtnSalva
         ' 
