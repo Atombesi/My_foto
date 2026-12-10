@@ -181,7 +181,7 @@ Public Class Form_CreaMiniature
                     Else
                         Dim Sorgente As String = Path.GetFullPath(Path.Combine(Archivio, R("FOLDER").ToString()))
                         If Not Sorgente.StartsWith(Prefisso, StringComparison.OrdinalIgnoreCase) Then Throw New IOException("Percorso originale non valido.")
-                        Dim Files As String() = Form1.ElencoFotoOriginali(Sorgente)
+                        Dim Files As String() = Form1.ElencoFotoPerZip(Sorgente)
                         Dim ErroriPrima As Integer = Errori
                         Using Flusso As New FileStream(Temporaneo, FileMode.Create, FileAccess.Write, FileShare.None)
                             Using Zip As New ZipArchive(Flusso, ZipArchiveMode.Create)
