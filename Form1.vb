@@ -690,7 +690,7 @@ Public Class Form1
                     TotFoto = Convert.ToInt64(Riga("TOT_FOTO"))
                 End If
 
-                Dim Nodo As TreeNode = NodoAnno.Nodes.Add(Riga("TITOLO").ToString() &
+                Dim Nodo As TreeNode = NodoAnno.Nodes.Add(Riga("TITOLO").ToString() & If(AppartieneRamoCell(Riga), " [CELL]", "") &
                                                           " (" & TotFoto.ToString("N0") & " foto)")
                 Nodo.Tag = Riga
                 Nodo.ImageKey = If(AppartieneRamoCell(Riga), "CELL", "VUOTA")
@@ -1304,7 +1304,7 @@ Public Class Form1
         For Each NodoAnno As TreeNode In TrvCartelle.Nodes
             For Each Nodo As TreeNode In NodoAnno.Nodes
                 If Object.ReferenceEquals(Nodo.Tag, Riga) Then
-                    Nodo.Text = If(ChkCatalogato.Checked, "✓ ", "") & Titolo & " (" & TotFoto.ToString("N0") & " foto)"
+                    Nodo.Text = If(ChkCatalogato.Checked, "✓ ", "") & Titolo & If(AppartieneRamoCell(Riga), " [CELL]", "") & " (" & TotFoto.ToString("N0") & " foto)"
                     Exit For
                 End If
             Next
