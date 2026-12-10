@@ -92,6 +92,11 @@ Public Class Form1
     Private Sub CaricaElenco()
 
         Dim Tabella As DataTable = CaricaCartelle()
+        ' Colonna di ordinamento locale: non viene salvata nel database.
+        Tabella.Columns.Add("ORDINE_CELL", GetType(Integer))
+        For Each Riga As DataRow In Tabella.Rows
+            Riga("ORDINE_CELL") = If(AppartieneRamoCell(Riga), 1, 0)
+        Next
         ArchivioCompleto = Tabella
         CaricaAnniFiltro()
 
@@ -520,7 +525,7 @@ Public Class Form1
         Dim PrimaRiga As DataRow = Nothing
         AggiornaFiltri = True
         Try
-            Vista.Sort = If(AnniCrescenti.Checked, "ANNO ASC, TITOLO ASC", "ANNO DESC, TITOLO ASC")
+            Vista.Sort = If(AnniCrescenti.Checked, "ANNO ASC, ORDINE_CELL ASC, TITOLO ASC", "ANNO DESC, ORDINE_CELL ASC, TITOLO ASC")
             Vista.RowFilter = If(IDs.Count = 0, "1 = 0", "ID IN (" & String.Join(",", IDs) & ")")
             If DgvCartelle.DataSource IsNot Vista Then DgvCartelle.DataSource = Vista
             DgvCartelle.ClearSelection()
