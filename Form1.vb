@@ -193,6 +193,7 @@ Public Class Form1
             ResetFiltri.PerformClick()
             NascondiCell.Checked = False
             SoloDaCatalogare.Checked = False
+            SoloZipMancanti.Checked = False
             ApplicaFiltri()
             Nodo = TrovaNodoVerifica(ID)
         End If
@@ -671,6 +672,7 @@ Public Class Form1
         For Each R As DataRow In ArchivioCompleto.Rows
             If Not R.IsNull("PRESENTE") AndAlso Convert.ToInt64(R("PRESENTE")) = 0 Then Continue For
             If NascondiCell.Checked AndAlso String.Equals(R("ORIGINE").ToString(), "CELL", StringComparison.OrdinalIgnoreCase) Then Continue For
+            If SoloZipMancanti.Checked AndAlso StatoZip(R) = "" Then Continue For
             If SoloDaCatalogare.Checked AndAlso Not R.IsNull("CATALOGATO") AndAlso Convert.ToInt64(R("CATALOGATO")) = 1 Then Continue For
             Dim Tags As New HashSet(Of String)(SeparaTag(R("TAG").ToString()), StringComparer.Ordinal)
             If Inclusi.Count > 0 Then
@@ -866,6 +868,12 @@ Public Class Form1
             Return 1
         End Try
     End Function
+
+    Private Sub SoloZipMancanti_CheckedChanged(sender As Object, e As EventArgs) Handles SoloZipMancanti.CheckedChanged
+        If ArchivioCompleto Is Nothing Then Return
+        AggiornaZipPresenti()
+        ApplicaFiltri(True)
+    End Sub
 
     Private Function StatoZip(Riga As DataRow) As String
         If Riga Is Nothing Then Return ""
