@@ -47,23 +47,18 @@ Public Class Form_EsploraFoto
         If Chiusura Then Return
         Foto.AddRange(Risultati)
         LblStato.Text = Cartelle.Count & " cartelle - " & Foto.Count & " foto - " & Errori & " cartelle non leggibili"
-        Griglia.RowCount = Foto.Count
+        Griglia.RowCount = (Foto.Count + 1) \ 2
         If Foto.Count > 0 Then Griglia.CurrentCell = Griglia.Rows(0).Cells(0)
         TimerMiniature.Start()
     End Sub
 
     Private Sub ValoreCella(sender As Object, e As DataGridViewCellValueEventArgs) Handles Griglia.CellValueNeeded
-        If e.RowIndex < 0 OrElse e.RowIndex >= Foto.Count Then Return
-        If e.ColumnIndex = 0 Then
-            Dim Img As Bitmap = Nothing
-            If Cache.TryGetValue(e.RowIndex, Img) Then
-                e.Value = Img
-            Else
-                e.Value = Vuota
-            End If
+        Dim I As Integer = e.RowIndex * 2 + e.ColumnIndex
+        Dim Img As Bitmap = Nothing
+        If I >= 0 AndAlso I < Foto.Count AndAlso Cache.TryGetValue(I, Img) Then
+            e.Value = Img
         Else
-            Dim F = Foto(e.RowIndex)
-            e.Value = If(F.Prima, F.Titolo & Environment.NewLine, "") & Path.GetFileName(F.File)
+            e.Value = Vuota
         End If
     End Sub
 
@@ -71,7 +66,8 @@ Public Class Form_EsploraFoto
         If Chiusura OrElse InCaricamento OrElse Foto.Count = 0 Then Return
         Dim Primo As Integer = Griglia.FirstDisplayedScrollingRowIndex
         If Primo < 0 Then Return
-        Dim Ultimo As Integer = Math.Min(Foto.Count - 1, Primo + Griglia.DisplayedRowCount(True) + 2)
+        Dim Ultimo As Integer = Math.Min(Foto.Count - 1, (Primo + Griglia.DisplayedRowCount(True) + 2) * 2 - 1)
+        Primo *= 2
         For Each I As Integer In Cache.Keys.ToArray()
             If I < Primo - 20 OrElse I > Ultimo + 20 Then
                 Cache(I).Dispose()
@@ -93,12 +89,12 @@ Public Class Form_EsploraFoto
             Else
                 Cache.Add(I, Img)
             End If
-            Griglia.InvalidateRow(I)
+            Griglia.InvalidateCell(I Mod 2, I \ 2)
             Exit For
         Next
     End Sub
 
-    Private Sub Selezione(sender As Object, e As EventArgs) Handles Griglia.SelectionChanged
+    Private Sub Selezione(sender As Object, e As EventArgs) Handles Griglia.CurrentCellChanged
         Versione += 1
         TimerAnteprima.Stop()
         TimerAnteprima.Start()
@@ -108,8 +104,14 @@ Public Class Form_EsploraFoto
         If Chiusura OrElse AnteprimaAttiva Then Return
         TimerAnteprima.Stop()
         If Griglia.CurrentCell Is Nothing Then Return
-        Dim I As Integer = Griglia.CurrentCell.RowIndex
-        If I < 0 OrElse I >= Foto.Count Then Return
+        Dim I As Integer = Griglia.CurrentCell.RowIndex * 2 + Griglia.CurrentCell.ColumnIndex
+        If I < 0 OrElse I >= Foto.Count Then
+            Dim Precedente As Image = PicFoto.Image
+            PicFoto.Image = Nothing
+            If Precedente IsNot Nothing Then Precedente.Dispose()
+            LblFoto.Text = ""
+            Return
+        End If
         Dim V As Integer = Versione
         Dim F = Foto(I)
         Dim Limite As Integer = Math.Max(1, Math.Max(PicFoto.Width, PicFoto.Height))
@@ -143,8 +145,10 @@ Public Class Form_EsploraFoto
 
     Private Sub ApriViewer(sender As Object, e As EventArgs) Handles PicFoto.DoubleClick
         If Griglia.CurrentCell Is Nothing OrElse Foto.Count = 0 Then Return
+        Dim I As Integer = Griglia.CurrentCell.RowIndex * 2 + Griglia.CurrentCell.ColumnIndex
+        If I >= Foto.Count Then Return
         If Viewer Is Nothing OrElse Viewer.IsDisposed Then Viewer = New Form_Viewer()
-        Viewer.Apri(Foto.Select(Function(F) F.File).ToArray(), Foto(Griglia.CurrentCell.RowIndex).File)
+        Viewer.Apri(Foto.Select(Function(F) F.File).ToArray(), Foto(I).File)
         If Not Viewer.Visible Then Viewer.Show(Me)
         Viewer.Activate()
     End Sub
