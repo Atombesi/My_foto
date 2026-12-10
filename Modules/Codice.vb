@@ -94,6 +94,7 @@ Module Codice
         Public Property ID As Long
         Public Property Nome As String
         Public Property Dati As Byte()
+        Public Property Modificata As Boolean
     End Class
 
     Public Function CaricaMiniature(ID As Long, Ordine As String) As List(Of MiniaturaCatalogo)
@@ -135,6 +136,16 @@ Module Codice
                 For Each M In Miniature
                     If M.ID > 0 Then
                         IDs.Add(M.ID)
+                        If M.Modificata Then
+                            Using Comando = Connessione.CreateCommand()
+                                Comando.Transaction = Transazione
+                                Comando.CommandText = "UPDATE PICTURES SET IMMAGINE=@Dati WHERE ID=@PictureID AND ID_FOLDER=@ID"
+                                Comando.Parameters.Add("@Dati", SqliteType.Blob).Value = M.Dati
+                                Comando.Parameters.AddWithValue("@PictureID", M.ID)
+                                Comando.Parameters.AddWithValue("@ID", ID)
+                                If Comando.ExecuteNonQuery() <> 1 Then Throw New InvalidOperationException("Immagine rappresentativa non trovata.")
+                            End Using
+                        End If
                     Else
                         Using Comando = Connessione.CreateCommand()
                             Comando.Transaction = Transazione
