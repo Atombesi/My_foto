@@ -4,6 +4,7 @@ Imports System.IO
 Imports System.Threading
 Imports System.Threading.Tasks
 Public Class Form1
+    Private IconeAlbero As ImageList
     Private ReadOnly SuggerimentiTag As New ListBox()
     Private ReadOnly ElencoTag As New Button()
     Private AggiornamentoTag As Boolean
@@ -46,11 +47,13 @@ Public Class Form1
     Private PercorsoFotoCorrente As String = ""
     Private Sub ChiudiViewer(sender As Object, e As FormClosedEventArgs) Handles MyBase.FormClosed
         If Viewer IsNot Nothing AndAlso Not Viewer.IsDisposed Then Viewer.Close()
+        If IconeAlbero IsNot Nothing Then IconeAlbero.Dispose()
     End Sub
 
     Private Sub Form1_Load(sender As Object, e As EventArgs) Handles MyBase.Load
         Try
             InizializzaTag()
+            InizializzaIconeAlbero()
             InizializzaMenu()
             InizializzaFiltri()
             CollegaColoriFuoco(Me)
@@ -638,6 +641,27 @@ Public Class Form1
 
     End Sub
 
+    Private Sub InizializzaIconeAlbero()
+        IconeAlbero = New ImageList With {
+            .ImageSize = New Size(16, 16),
+            .ColorDepth = ColorDepth.Depth32Bit
+        }
+        Dim Vuota As New Bitmap(16, 16)
+        IconeAlbero.Images.Add("VUOTA", Vuota)
+        Dim Cell As New Bitmap(16, 16)
+        Using G As Graphics = Graphics.FromImage(Cell)
+            G.Clear(Color.Transparent)
+            Using P As New Pen(Color.DimGray, 1.0F)
+                G.DrawRectangle(P, 5, 2, 6, 11)
+                G.DrawLine(P, 7, 11, 9, 11)
+            End Using
+        End Using
+        IconeAlbero.Images.Add("CELL", Cell)
+        TrvCartelle.ImageList = IconeAlbero
+        TrvCartelle.ImageKey = "VUOTA"
+        TrvCartelle.SelectedImageKey = "VUOTA"
+    End Sub
+
     Private Function AppartieneRamoCell(Riga As DataRow) As Boolean
         Dim PartiFolder As String() = Riga("FOLDER").ToString().Split(New Char() {"\"c, "/"c}, StringSplitOptions.RemoveEmptyEntries)
         Return PartiFolder.Length >= 2 AndAlso String.Equals(PartiFolder(1), "CELL", StringComparison.OrdinalIgnoreCase)
@@ -666,9 +690,11 @@ Public Class Form1
                     TotFoto = Convert.ToInt64(Riga("TOT_FOTO"))
                 End If
 
-                Dim Nodo As TreeNode = NodoAnno.Nodes.Add(Riga("TITOLO").ToString() & If(AppartieneRamoCell(Riga), " ᶜ", "") &
+                Dim Nodo As TreeNode = NodoAnno.Nodes.Add(Riga("TITOLO").ToString() &
                                                           " (" & TotFoto.ToString("N0") & " foto)")
                 Nodo.Tag = Riga
+                Nodo.ImageKey = If(AppartieneRamoCell(Riga), "CELL", "VUOTA")
+                Nodo.SelectedImageKey = Nodo.ImageKey
 
                 If Not Riga.IsNull("CATALOGATO") AndAlso Convert.ToInt64(Riga("CATALOGATO")) = 1 Then
                     Nodo.Text = "✓ " & Nodo.Text
@@ -1278,7 +1304,7 @@ Public Class Form1
         For Each NodoAnno As TreeNode In TrvCartelle.Nodes
             For Each Nodo As TreeNode In NodoAnno.Nodes
                 If Object.ReferenceEquals(Nodo.Tag, Riga) Then
-                    Nodo.Text = If(ChkCatalogato.Checked, "✓ ", "") & Titolo & If(AppartieneRamoCell(Riga), " ᶜ", "") & " (" & TotFoto.ToString("N0") & " foto)"
+                    Nodo.Text = If(ChkCatalogato.Checked, "✓ ", "") & Titolo & " (" & TotFoto.ToString("N0") & " foto)"
                     Exit For
                 End If
             Next
