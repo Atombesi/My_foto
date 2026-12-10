@@ -82,6 +82,7 @@ Partial Class Form1
         StatoCartelle = New Label()
         StatoFoto = New Label()
         StatoCatalogate = New Label()
+        StatoDimensione = New Label()
         Barra.SuspendLayout()
         PnlFiltri.SuspendLayout()
         PnlElenco.SuspendLayout()
@@ -577,6 +578,7 @@ Partial Class Form1
         PnlStato.Controls.Add(StatoCartelle)
         PnlStato.Controls.Add(StatoFoto)
         PnlStato.Controls.Add(StatoCatalogate)
+        PnlStato.Controls.Add(StatoDimensione)
         PnlStato.Location = New Point(12, 872)
         PnlStato.Name = "PnlStato"
         PnlStato.Size = New Size(1197, 28)
@@ -605,6 +607,11 @@ Partial Class Form1
         StatoCatalogate.Size = New Size(165, 20)
         StatoCatalogate.TabIndex = 2
         StatoCatalogate.Text = "Catalogate: 0"
+        StatoDimensione.Location = New Point(524, 5)
+        StatoDimensione.Name = "StatoDimensione"
+        StatoDimensione.Size = New Size(350, 20)
+        StatoDimensione.TabIndex = 3
+        StatoDimensione.Text = "Spazio archivio: -"
         ' 
         ' Form1
         ' 
@@ -699,5 +706,6 @@ Partial Class Form1
     Friend WithEvents StatoCartelle As Label
     Friend WithEvents StatoFoto As Label
     Friend WithEvents StatoCatalogate As Label
+    Friend WithEvents StatoDimensione As Label
 
 End Class
