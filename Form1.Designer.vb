@@ -402,7 +402,7 @@ Partial Class Form1
         LblDettaglio.Font = New Font("Segoe UI", 14F, FontStyle.Bold)
         LblDettaglio.Location = New Point(12, 12)
         LblDettaglio.Name = "LblDettaglio"
-        LblDettaglio.Size = New Size(324, 30)
+        LblDettaglio.Size = New Size(171, 30)
         LblDettaglio.TabIndex = 0
         LblDettaglio.Text = "Dettaglio cartella"
         ' 
