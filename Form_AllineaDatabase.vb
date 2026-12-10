@@ -112,12 +112,12 @@ Public Class Form_AllineaDatabase
                 Dim Tipo As String = R("Esito").ToString()
                 If Not Contatori.ContainsKey(Tipo) Then Contatori.Add(Tipo, 0)
                 Contatori(Tipo) += 1
-                If Tipo = "Invariata" OrElse Tipo = "Già assente" Then Continue For
+                If Tipo = "Invariata" Then Continue For
                 Dim I As Integer = Griglia.Rows.Add(Tipo, R("Folder"), R("Prima"), R("Dopo"))
                 Select Case Tipo
                     Case "Nuova", "Ripristinata"
                         Griglia.Rows(I).DefaultCellStyle.ForeColor = Color.ForestGreen
-                    Case "Non più presente"
+                    Case "Non più presente", "Già assente"
                         Griglia.Rows(I).DefaultCellStyle.ForeColor = Color.Red
                     Case Else
                         Griglia.Rows(I).DefaultCellStyle.ForeColor = Color.DarkOrange
@@ -157,7 +157,7 @@ Public Class Form_AllineaDatabase
 
     Private Async Sub ApplicaModifiche(sender As Object, e As EventArgs)
         If Occupato OrElse Anteprima Is Nothing Then Return
-        If MessageBox.Show("Applicare le differenze visualizzate? Le cartelle assenti saranno conservate nel database come non presenti. Nessuno ZIP sarà modificato.", "Conferma", MessageBoxButtons.YesNo, MessageBoxIcon.Question) <> DialogResult.Yes Then Return
+        If MessageBox.Show("Applicare le differenze visualizzate? Le cartelle assenti, le relative miniature e gli ZIP associati saranno eliminati definitivamente.", "Conferma", MessageBoxButtons.YesNo, MessageBoxIcon.Question) <> DialogResult.Yes Then Return
         Occupato = True
         Applica.Enabled = False
         Analizza.Enabled = False
@@ -167,10 +167,12 @@ Public Class Form_AllineaDatabase
         Anno.Enabled = False
         SoloCell.Enabled = False
         Try
-            Dim N As Integer = Await Task.Run(Function() SalvaDifferenze())
+            Dim Avvisi As New List(Of String)
+            Dim N As Integer = Await Task.Run(Function() SalvaDifferenze(Avvisi))
             ModificheApplicate = True
             Griglia.Rows.Clear()
             Stato.Text = "Allineamento completato. Record modificati: " & N.ToString()
+            If Avvisi.Count > 0 Then MessageBox.Show("Database aggiornato. ZIP non eliminati:" & Environment.NewLine & String.Join(Environment.NewLine, Avvisi))
         Catch ex As Exception
             Stato.Text = "Allineamento non eseguito: " & ex.Message
         Finally
@@ -185,7 +187,7 @@ Public Class Form_AllineaDatabase
         End Try
     End Sub
 
-    Private Function SalvaDifferenze() As Integer
+    Private Function SalvaDifferenze(Avvisi As List(Of String)) As Integer
         Dim Attuale As DataTable = Confronta(AnnoAnalizzato, CellAnalizzato)
         Dim Chiavi As New HashSet(Of String)(StringComparer.Ordinal)
         For Each R As DataRow In Anteprima.Rows
@@ -199,6 +201,15 @@ Public Class Form_AllineaDatabase
         Dim Impostazioni As New SqliteConnectionStringBuilder With {.DataSource = Gbl_PathDatabase, .Mode = SqliteOpenMode.ReadWrite}
         Dim DataScansione As String = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss")
         Dim N As Integer = 0
+        Dim ZipDaEliminare As New HashSet(Of Long)
+        Dim RadiceZip As String = Path.TrimEndingDirectorySeparator(Path.GetFullPath(Gbl_PathMiniature))
+        Dim RadiceFoto As String = Path.TrimEndingDirectorySeparator(Path.GetFullPath(Archivio))
+        If String.Equals(RadiceZip, RadiceFoto, StringComparison.OrdinalIgnoreCase) OrElse RadiceZip.StartsWith(RadiceFoto & Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase) Then Throw New IOException("Cartella ZIP interna all'archivio originale.")
+        Dim D As New DirectoryInfo(RadiceZip)
+        While D IsNot Nothing
+            If (D.Attributes And FileAttributes.ReparsePoint) <> 0 Then Throw New IOException("Percorso ZIP con collegamento: " & D.FullName)
+            D = D.Parent
+        End While
         Using C As New SqliteConnection(Impostazioni.ToString())
             C.Open()
             Using T = C.BeginTransaction()
@@ -215,7 +226,7 @@ Public Class Form_AllineaDatabase
                 Next
                 For Each R As DataRow In Attuale.Rows
                     Dim Tipo As String = R("Esito").ToString()
-                    If Tipo = "Invariata" OrElse Tipo = "Già assente" Then Continue For
+                    If Tipo = "Invariata" Then Continue For
                     Dim Folder As String = R("Folder").ToString()
                     Using Q = C.CreateCommand()
                         Q.Transaction = T
@@ -232,9 +243,17 @@ Public Class Form_AllineaDatabase
                                 Q.Parameters.AddWithValue("@foto", Integer.Parse(R("Dopo").ToString()))
                                 Q.Parameters.AddWithValue("@origine", Origine)
                                 Q.Parameters.AddWithValue("@zip", UltimoZip)
-                            Case "Non più presente"
-                                Q.CommandText = "UPDATE MAIN SET PRESENTE=0, ULTIMA_SCANSIONE=@data WHERE FOLDER=@folder AND COALESCE(PRESENTE,1)<>0 AND COALESCE(TOT_FOTO,0)=@prima"
+                            Case "Non più presente", "Già assente"
                                 Q.Parameters.AddWithValue("@prima", Integer.Parse(R("Prima").ToString()))
+                                Q.Parameters.AddWithValue("@presente", If(Tipo = "Già assente", 0, 1))
+                                Dim Condizione As String = " WHERE FOLDER=@folder AND COALESCE(PRESENTE,1)=@presente AND COALESCE(TOT_FOTO,0)=@prima"
+                                Q.CommandText = "SELECT ID_ZIP FROM MAIN" & Condizione
+                                Dim Valore As Object = Q.ExecuteScalar()
+                                If Valore Is Nothing Then Throw New IOException("Record cambiato: " & Folder)
+                                If Valore IsNot DBNull.Value Then ZipDaEliminare.Add(Convert.ToInt64(Valore))
+                                Q.CommandText = "DELETE FROM PICTURES WHERE ID_FOLDER IN (SELECT ID FROM MAIN" & Condizione & ")"
+                                Q.ExecuteNonQuery()
+                                Q.CommandText = "DELETE FROM MAIN" & Condizione
                             Case "Modificata", "Ripristinata"
                                 Q.CommandText = "UPDATE MAIN SET PRESENTE=1,TOT_FOTO=@foto,ULTIMA_SCANSIONE=@data WHERE FOLDER=@folder AND COALESCE(TOT_FOTO,0)=@prima AND COALESCE(PRESENTE,1)=@presente"
                                 Q.Parameters.AddWithValue("@foto", Integer.Parse(R("Dopo").ToString()))
@@ -247,9 +266,28 @@ Public Class Form_AllineaDatabase
                         N += 1
                     End Using
                 Next
+                ' Non eliminare ZIP ancora associati ad altri record.
+                Using Q = C.CreateCommand()
+                    Q.Transaction = T
+                    Q.CommandText = "SELECT DISTINCT ID_ZIP FROM MAIN WHERE ID_ZIP IS NOT NULL"
+                    Using Lettore = Q.ExecuteReader()
+                        While Lettore.Read()
+                            ZipDaEliminare.Remove(Lettore.GetInt64(0))
+                        End While
+                    End Using
+                End Using
                 T.Commit()
             End Using
         End Using
+        ' I file vengono eliminati solo dopo il commit SQLite.
+        For Each ID As Long In ZipDaEliminare
+            Dim Nome As String = Path.Combine(RadiceZip, ID.ToString(System.Globalization.CultureInfo.InvariantCulture) & ".zip")
+            Try
+                File.Delete(Nome)
+            Catch ex As Exception
+                Avvisi.Add(Nome & " | " & ex.Message)
+            End Try
+        Next
         Return N
     End Function
 
