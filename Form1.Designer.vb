@@ -34,6 +34,7 @@ Partial Class Form1
         BtnEsploraFoto = New Button()
         NascondiCell = New CheckBox()
         SoloDaCatalogare = New CheckBox()
+        SoloZipMancanti = New CheckBox()
         AnniCrescenti = New CheckBox()
         Periodo = New CheckBox()
         Dal = New ComboBox()
@@ -186,6 +187,11 @@ Partial Class Form1
         SoloDaCatalogare.Size = New Size(136, 24)
         SoloDaCatalogare.TabIndex = 10
         SoloDaCatalogare.Text = "Solo da catalogare"
+        SoloZipMancanti.Location = New Point(278, 5)
+        SoloZipMancanti.Name = "SoloZipMancanti"
+        SoloZipMancanti.Size = New Size(120, 24)
+        SoloZipMancanti.TabIndex = 12
+        SoloZipMancanti.Text = "ZIP mancanti"
         ' 
         ' AnniCrescenti
         ' 
@@ -340,6 +346,7 @@ Partial Class Form1
         PnlElenco.Controls.Add(BtnVisualizzazione)
         PnlElenco.Controls.Add(NascondiCell)
         PnlElenco.Controls.Add(SoloDaCatalogare)
+        PnlElenco.Controls.Add(SoloZipMancanti)
         PnlElenco.Location = New Point(12, 166)
         PnlElenco.Name = "PnlElenco"
         PnlElenco.Size = New Size(400, 696)
@@ -640,6 +647,7 @@ Partial Class Form1
     Friend WithEvents BtnEsploraFoto As Button
     Friend WithEvents NascondiCell As CheckBox
     Friend WithEvents SoloDaCatalogare As CheckBox
+    Friend WithEvents SoloZipMancanti As CheckBox
     Friend WithEvents AnniCrescenti As CheckBox
     Friend WithEvents Periodo As CheckBox
     Friend WithEvents Dal As ComboBox
