@@ -132,7 +132,13 @@ Public Class Form_CreaMiniature
             For Each R As DataRow In Dati.Rows
                 Token.ThrowIfCancellationRequested()
                 Dim Titolo As String = R("ANNO").ToString() & " - " & R("TITOLO").ToString()
-                Dim ZipFile As String = Path.Combine(Uscita, Convert.ToInt64(R("ID")).ToString(Globalization.CultureInfo.InvariantCulture) & ".zip")
+                If R.IsNull("ID_ZIP") Then
+                    Errori += 1
+                    Elaborate += 1
+                    Registro.WriteLine(Titolo & " | ID_ZIP non associato.")
+                    Continue For
+                End If
+                Dim ZipFile As String = Path.Combine(Uscita, Convert.ToInt64(R("ID_ZIP")).ToString(Globalization.CultureInfo.InvariantCulture) & ".zip")
                 Dim Temporaneo As String = ZipFile & ".tmp"
                 Try
                     If File.Exists(ZipFile) Then
