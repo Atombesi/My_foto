@@ -7,12 +7,17 @@ Public Class Form1
     Private ReadOnly SuggerimentiTag As New ListBox()
     Private ReadOnly ElencoTag As New Button()
     Private AggiornamentoTag As Boolean
+    Private Viewer As Form_Viewer
     Private Miniature As New List(Of MiniaturaCatalogo)
     Private MiniatureCaricate As Boolean
     Private RigaCorrente As DataRow
     Private InModifica As Boolean
     Private CaricamentoFoto As CancellationTokenSource
     Private PercorsoFotoCorrente As String = ""
+    Private Sub ChiudiViewer(sender As Object, e As FormClosedEventArgs) Handles MyBase.FormClosed
+        If Viewer IsNot Nothing AndAlso Not Viewer.IsDisposed Then Viewer.Close()
+    End Sub
+
     Private Sub Form1_Load(sender As Object, e As EventArgs) Handles MyBase.Load
         Try
             InizializzaTag()
@@ -264,7 +269,7 @@ Public Class Form1
         Return Files.ToArray()
     End Function
 
-    Private Sub CorreggiOrientamento(Img As Image)
+    Public Shared Sub CorreggiOrientamento(Img As Image)
         Const OrientamentoEXIF As Integer = &H112
         Try
             If Array.IndexOf(Img.PropertyIdList, OrientamentoEXIF) < 0 Then Return
@@ -343,16 +348,14 @@ Public Class Form1
                 Throw New FileNotFoundException("Fotografia non trovata.", NomeFile)
             End If
 
-            Dim Indirizzo As String = "ms-photos:viewer?fileName=" & Uri.EscapeDataString(NomeFile)
-
-            Dim Impostazioni As New System.Diagnostics.ProcessStartInfo With {
-                .FileName = Indirizzo,
-                .UseShellExecute = True,
-                .WindowStyle = System.Diagnostics.ProcessWindowStyle.Maximized
-            }
-
-            Using Processo As System.Diagnostics.Process = System.Diagnostics.Process.Start(Impostazioni)
-            End Using
+            Dim Fotografie As String() = ElencoFotoOriginali(Path.GetDirectoryName(NomeFile))
+            If Viewer Is Nothing OrElse Viewer.IsDisposed Then
+                Viewer = New Form_Viewer()
+            End If
+            Viewer.Apri(Fotografie, NomeFile)
+            If Not Viewer.Visible Then Viewer.Show()
+            If Viewer.WindowState = FormWindowState.Minimized Then Viewer.WindowState = FormWindowState.Normal
+            Viewer.Activate()
         Catch ex As Exception
             MessageBox.Show(ex.Message)
         End Try
