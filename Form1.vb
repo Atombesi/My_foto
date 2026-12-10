@@ -116,6 +116,7 @@ Public Class Form1
     Private Sub InizializzaMenu()
         AddHandler Scansione.Click, AddressOf Button1_Click
         AddHandler CreaMiniature.Click, AddressOf AvviaCreaMiniature
+        AddHandler VerificaZip.Click, AddressOf AvviaVerificaZip
         AddHandler Esci.Click, Sub() Close()
         AddHandler Espandi.Click, Sub() TrvCartelle.ExpandAll()
         AddHandler Comprimi.Click, Sub() TrvCartelle.CollapseAll()
@@ -162,6 +163,19 @@ Public Class Form1
             Dim Tabella As DataTable = Riga.Table.Clone()
             Tabella.ImportRow(Riga)
             Using F As New Form_CreaMiniature(Tabella, True)
+                F.ShowDialog(Me)
+            End Using
+            AggiornaZipPresenti()
+            ApplicaFiltri(True)
+        Catch ex As Exception
+            MessageBox.Show(ex.Message)
+        End Try
+    End Sub
+
+    Private Sub AvviaVerificaZip(sender As Object, e As EventArgs)
+        If InModifica Then Return
+        Try
+            Using F As New Form_VerificaZip(CaricaCartelle())
                 F.ShowDialog(Me)
             End Using
             AggiornaZipPresenti()
@@ -764,7 +778,7 @@ Public Class Form1
         End Select
     End Sub
 
-    Private Shared Function VerificaContenutoZip(PercorsoZip As String, PercorsoOriginali As String) As Integer
+    Public Shared Function VerificaContenutoZip(PercorsoZip As String, PercorsoOriginali As String) As Integer
         ' 0 = corrispondente; 1 = diverso o non verificabile; 2 = assente.
         If Not File.Exists(PercorsoZip) Then Return 2
         Try
