@@ -22,7 +22,10 @@ Public Class Form_CreaMiniature
     Private ReadOnly Qualita As Integer
     Private Attivo As Boolean = True
 
-    Public Sub New(Tabella As DataTable)
+    Private ReadOnly Forza As Boolean
+
+    Public Sub New(Tabella As DataTable, Optional Rigenera As Boolean = False)
+        Forza = Rigenera
         Dati = Tabella.Copy()
         Destinazione = Path.GetFullPath(Gbl_PathMiniature)
         Archivio = Path.GetFullPath(Gbl_PathArchivio)
@@ -141,7 +144,7 @@ Public Class Form_CreaMiniature
                 Dim ZipFile As String = Path.Combine(Uscita, Convert.ToInt64(R("ID_ZIP")).ToString(Globalization.CultureInfo.InvariantCulture) & ".zip")
                 Dim Temporaneo As String = ZipFile & ".tmp"
                 Try
-                    If File.Exists(ZipFile) Then
+                    If File.Exists(ZipFile) AndAlso Not Forza Then
                         Saltate += 1
                         If Not R.IsNull("TOT_FOTO") Then Fotografie += Convert.ToInt32(R("TOT_FOTO"))
                         Bytes += New FileInfo(ZipFile).Length
@@ -149,6 +152,7 @@ Public Class Form_CreaMiniature
                         Dim Sorgente As String = Path.GetFullPath(Path.Combine(Archivio, R("FOLDER").ToString()))
                         If Not Sorgente.StartsWith(Prefisso, StringComparison.OrdinalIgnoreCase) Then Throw New IOException("Percorso originale non valido.")
                         Dim Files As String() = Form1.ElencoFotoOriginali(Sorgente)
+                        Dim ErroriPrima As Integer = Errori
                         Using Flusso As New FileStream(Temporaneo, FileMode.Create, FileAccess.Write, FileShare.None)
                             Using Zip As New ZipArchive(Flusso, ZipArchiveMode.Create)
                                 For Each Nome As String In Files
@@ -176,7 +180,8 @@ Public Class Form_CreaMiniature
                             End Using
                         End Using
                         Token.ThrowIfCancellationRequested()
-                        File.Move(Temporaneo, ZipFile)
+                        If Forza AndAlso Errori > ErroriPrima Then Throw New IOException("Rigenerazione incompleta: ZIP precedente conservato.")
+                        File.Move(Temporaneo, ZipFile, Forza)
                         Bytes += New FileInfo(ZipFile).Length
                     End If
                 Catch ex As OperationCanceledException
