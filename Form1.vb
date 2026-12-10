@@ -264,11 +264,61 @@ Public Class Form1
         Return Files.ToArray()
     End Function
 
+    Private Sub CorreggiOrientamento(Img As Image)
+        Const OrientamentoEXIF As Integer = &H112
+        Try
+            If Array.IndexOf(Img.PropertyIdList, OrientamentoEXIF) < 0 Then Return
+            Dim Proprieta = Img.GetPropertyItem(OrientamentoEXIF)
+            If Proprieta Is Nothing OrElse Proprieta.Value Is Nothing OrElse Proprieta.Value.Length < 2 Then Return
+            Dim Valore As Integer = BitConverter.ToUInt16(Proprieta.Value, 0)
+            If Valore > 8 Then Valore = CInt(Proprieta.Value(0)) * 256 + CInt(Proprieta.Value(1))
+            Select Case Valore
+                Case 2 : Img.RotateFlip(RotateFlipType.RotateNoneFlipX)
+                Case 3 : Img.RotateFlip(RotateFlipType.Rotate180FlipNone)
+                Case 4 : Img.RotateFlip(RotateFlipType.Rotate180FlipX)
+                Case 5 : Img.RotateFlip(RotateFlipType.Rotate90FlipX)
+                Case 6 : Img.RotateFlip(RotateFlipType.Rotate90FlipNone)
+                Case 7 : Img.RotateFlip(RotateFlipType.Rotate270FlipX)
+                Case 8 : Img.RotateFlip(RotateFlipType.Rotate270FlipNone)
+            End Select
+        Catch ex As ArgumentException
+            ' Metadato assente o non valido: mantieni l'orientamento originale.
+        End Try
+    End Sub
+
+    Private Sub RuotaMiniatura(M As MiniaturaCatalogo, Rotazione As RotateFlipType)
+        If Not InModifica Then Return
+        Try
+            Dim Dati As Byte()
+            Using Memoria As New MemoryStream(M.Dati)
+                Using Img As Image = Image.FromStream(Memoria)
+                    Using BMP As New Bitmap(Img)
+                        BMP.RotateFlip(Rotazione)
+                        Dim Codec As Imaging.ImageCodecInfo = Array.Find(Imaging.ImageCodecInfo.GetImageEncoders(), Function(C) C.MimeType = "image/jpeg")
+                        Using Parametri As New Imaging.EncoderParameters(1)
+                            Parametri.Param(0) = New Imaging.EncoderParameter(Imaging.Encoder.Quality, CLng(Gbl_PictureQuality))
+                            Using Uscita As New MemoryStream()
+                                BMP.Save(Uscita, Codec, Parametri)
+                                Dati = Uscita.ToArray()
+                            End Using
+                        End Using
+                    End Using
+                End Using
+            End Using
+            M.Dati = Dati
+            M.Modificata = True
+            MostraMiniature()
+        Catch ex As Exception
+            MessageBox.Show("Impossibile ruotare la miniatura: " & ex.Message)
+        End Try
+    End Sub
+
     Private Function CreaMiniaturaOriginale(NomeFile As String) As Bitmap
         Try
             ' Archivio originale: apertura esclusivamente in lettura.
             Using Flusso As New FileStream(NomeFile, FileMode.Open, FileAccess.Read, FileShare.Read)
                 Using Originale As Image = Image.FromStream(Flusso)
+                    CorreggiOrientamento(Originale)
                     Dim Scala As Double = Math.Min(120.0 / Originale.Width, 120.0 / Originale.Height)
                     Dim Larghezza As Integer = Math.Max(1, CInt(Originale.Width * Scala))
                     Dim Altezza As Integer = Math.Max(1, CInt(Originale.Height * Scala))
@@ -323,6 +373,7 @@ Public Class Form1
             Dim Dati As Byte()
             Using Flusso As New FileStream(NomeFile, FileMode.Open, FileAccess.Read, FileShare.Read)
                 Using Originale As Image = Image.FromStream(Flusso)
+                    CorreggiOrientamento(Originale)
                     Dim Scala As Double = Math.Min(1.0, Gbl_PictureSize / CDbl(Math.Max(Originale.Width, Originale.Height)))
                     Using Miniatura As New Bitmap(Math.Max(1, CInt(Originale.Width * Scala)), Math.Max(1, CInt(Originale.Height * Scala)))
                         Using G As Graphics = Graphics.FromImage(Miniatura)
@@ -380,6 +431,11 @@ Public Class Form1
             AddHandler Menu.Opening, Sub(sender, e) e.Cancel = Not InModifica
             AddHandler Prima.Click, Sub(sender, e) SpostaMiniatura(M, -1)
             AddHandler Dopo.Click, Sub(sender, e) SpostaMiniatura(M, 1)
+            Menu.Items.Add(New ToolStripSeparator())
+            Dim Sinistra = Menu.Items.Add("Ruota 90° a sinistra")
+            Dim Destra = Menu.Items.Add("Ruota 90° a destra")
+            AddHandler Sinistra.Click, Sub(sender, e) RuotaMiniatura(M, RotateFlipType.Rotate270FlipNone)
+            AddHandler Destra.Click, Sub(sender, e) RuotaMiniatura(M, RotateFlipType.Rotate90FlipNone)
             Foto.ContextMenuStrip = Menu
             FlpMiniature.Controls.Add(Foto)
         Next
