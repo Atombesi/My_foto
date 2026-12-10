@@ -674,6 +674,67 @@ Public Class Form1
         End Try
     End Sub
 
+    Private VersioneVerificaZip As Integer
+
+    Private Async Sub VerificaZipDettaglio(Riga As DataRow)
+        VersioneVerificaZip += 1
+        Dim Versione As Integer = VersioneVerificaZip
+        LblZip.Visible = Riga IsNot Nothing
+        If Riga Is Nothing Then
+            LblZip.Text = ""
+            Return
+        End If
+
+        Dim Identificativo As String = If(Riga.IsNull("ID_ZIP"), "—", Riga("ID_ZIP").ToString())
+        Dim Testo As String = "ID_ZIP: " & Identificativo
+        LblZip.Text = Testo & "  …"
+        LblZip.ForeColor = Color.DimGray
+        If Riga.IsNull("ID_ZIP") Then
+            LblZip.Text = Testo & "  ✗"
+            LblZip.ForeColor = Color.Firebrick
+            Return
+        End If
+
+        Dim NomeZip As String = Convert.ToInt64(Riga("ID_ZIP")).ToString(Globalization.CultureInfo.InvariantCulture) & ".zip"
+        Dim Folder As String = Riga("FOLDER").ToString()
+        Dim PercorsoZip As String = Path.Combine(Gbl_PathMiniature, NomeZip)
+        Dim PercorsoOriginali As String = Path.Combine(Gbl_PathArchivio, Folder)
+        Dim Esito As Integer = Await Task.Run(Function() VerificaContenutoZip(PercorsoZip, PercorsoOriginali))
+
+        If IsDisposed OrElse Versione <> VersioneVerificaZip Then Return
+        Select Case Esito
+            Case 0
+                LblZip.Text = Testo & "  ✓"
+                LblZip.ForeColor = Color.ForestGreen
+            Case 1
+                LblZip.Text = Testo & "  ⚠"
+                LblZip.ForeColor = Color.DarkGoldenrod
+            Case Else
+                LblZip.Text = Testo & "  ✗"
+                LblZip.ForeColor = Color.Firebrick
+        End Select
+    End Sub
+
+    Private Shared Function VerificaContenutoZip(PercorsoZip As String, PercorsoOriginali As String) As Integer
+        ' 0 = corrispondente; 1 = diverso o non verificabile; 2 = assente.
+        If Not File.Exists(PercorsoZip) Then Return 2
+        Try
+            Dim Attesi As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase)
+            For Each Nome As String In ElencoFotoOriginali(PercorsoOriginali)
+                Attesi.Add(Path.GetFileName(Nome) & ".jpg")
+            Next
+            Using Zip As System.IO.Compression.ZipArchive = System.IO.Compression.ZipFile.OpenRead(PercorsoZip)
+                Dim Presenti As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase)
+                For Each Voce As System.IO.Compression.ZipArchiveEntry In Zip.Entries
+                    If Not Presenti.Add(Voce.FullName) Then Return 1
+                Next
+                Return If(Attesi.SetEquals(Presenti), 0, 1)
+            End Using
+        Catch ex As Exception
+            Return 1
+        End Try
+    End Function
+
     Private Function StatoZip(Riga As DataRow) As String
         If Riga Is Nothing Then Return ""
         If Riga.IsNull("ID_ZIP") Then Return "ZIP non associato"
@@ -815,15 +876,7 @@ Public Class Form1
     Private Sub VisualizzaDettaglio(Riga As DataRow)
 
         RigaCorrente = Riga
-        LblZip.Visible = Riga IsNot Nothing
-        If Riga IsNot Nothing Then
-            Dim Identificativo As String = If(Riga.IsNull("ID_ZIP"), "—", Riga("ID_ZIP").ToString())
-            Dim Presente As Boolean = StatoZip(Riga) = ""
-            LblZip.Text = "ID_ZIP: " & Identificativo & If(Presente, "  ✓", "  ✗")
-            LblZip.ForeColor = If(Presente, Color.ForestGreen, Color.Firebrick)
-        Else
-            LblZip.Text = ""
-        End If
+        VerificaZipDettaglio(Riga)
         ImpostaModifica(False)
         Miniature.Clear()
         MiniatureCaricate = False
