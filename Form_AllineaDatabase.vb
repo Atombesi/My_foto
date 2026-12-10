@@ -1,3 +1,4 @@
+Imports Microsoft.Data.Sqlite
 Imports System.Data
 Imports System.IO
 Imports System.Threading.Tasks
@@ -15,6 +16,11 @@ Public Class Form_AllineaDatabase
     Private ReadOnly Chiudi As New Button With {.Text = "Chiudi"}
     Private ReadOnly Archivio As String
     Private Occupato As Boolean
+    Private ReadOnly Applica As New Button With {.Text = "Applica modifiche", .Enabled = False}
+    Private Anteprima As DataTable
+    Private AnnoAnalizzato As Integer
+    Private CellAnalizzato As Boolean
+    Public Property ModificheApplicate As Boolean
 
     Public Sub New(AnnoIniziale As Integer)
         Archivio = Gbl_PathArchivio
@@ -47,6 +53,13 @@ Public Class Form_AllineaDatabase
         Griglia.Columns(3).FillWeight = 10
         Chiudi.SetBounds(868, 575, 120, 32)
         Chiudi.Anchor = AnchorStyles.Bottom Or AnchorStyles.Right
+        Applica.SetBounds(680, 575, 175, 32)
+        Applica.Anchor = AnchorStyles.Bottom Or AnchorStyles.Right
+        Controls.Add(Applica)
+        AddHandler Applica.Click, AddressOf ApplicaModifiche
+        AddHandler Singolo.CheckedChanged, AddressOf Invalida
+        AddHandler Anno.SelectedIndexChanged, AddressOf Invalida
+        AddHandler SoloCell.CheckedChanged, AddressOf Invalida
         Controls.AddRange(New Control() {Tutto, Singolo, Anno, SoloCell, Analizza, Stato, Griglia, Chiudi})
         AddHandler Singolo.CheckedChanged, Sub() Anno.Enabled = Singolo.Checked
         AddHandler Analizza.Click, AddressOf Avvia
@@ -88,6 +101,8 @@ Public Class Form_AllineaDatabase
         Singolo.Enabled = False
         Anno.Enabled = False
         SoloCell.Enabled = False
+        Anteprima = Nothing
+        Applica.Enabled = False
         Griglia.Rows.Clear()
         Stato.Text = "Analisi in corso..."
         Try
@@ -97,7 +112,7 @@ Public Class Form_AllineaDatabase
                 Dim Tipo As String = R("Esito").ToString()
                 If Not Contatori.ContainsKey(Tipo) Then Contatori.Add(Tipo, 0)
                 Contatori(Tipo) += 1
-                If Tipo = "Invariata" Then Continue For
+                If Tipo = "Invariata" OrElse Tipo = "Già assente" Then Continue For
                 Dim I As Integer = Griglia.Rows.Add(Tipo, R("Folder"), R("Prima"), R("Dopo"))
                 Select Case Tipo
                     Case "Nuova", "Ripristinata"
@@ -115,6 +130,10 @@ Public Class Form_AllineaDatabase
                 Riepilogo.Add(Tipo & ": " & N.ToString())
             Next
             Stato.Text = String.Join(" | ", Riepilogo) & Environment.NewLine & "Nessuna modifica applicata."
+            Anteprima = Esito
+            AnnoAnalizzato = AnnoScelto
+            CellAnalizzato = Cell
+            Applica.Enabled = Griglia.Rows.Count > 0
         Catch ex As Exception
             Griglia.Rows.Clear()
             Stato.Text = "Analisi non completata: " & ex.Message
@@ -128,6 +147,111 @@ Public Class Form_AllineaDatabase
             SoloCell.Enabled = True
         End Try
     End Sub
+
+    Private Sub Invalida(sender As Object, e As EventArgs)
+        Anteprima = Nothing
+        Applica.Enabled = False
+        Griglia.Rows.Clear()
+        Stato.Text = "Eseguire una nuova analisi."
+    End Sub
+
+    Private Async Sub ApplicaModifiche(sender As Object, e As EventArgs)
+        If Occupato OrElse Anteprima Is Nothing Then Return
+        If MessageBox.Show("Applicare le differenze visualizzate? Le cartelle assenti saranno conservate nel database come non presenti. Nessuno ZIP sarà modificato.", "Conferma", MessageBoxButtons.YesNo, MessageBoxIcon.Question) <> DialogResult.Yes Then Return
+        Occupato = True
+        Applica.Enabled = False
+        Analizza.Enabled = False
+        Chiudi.Enabled = False
+        Tutto.Enabled = False
+        Singolo.Enabled = False
+        Anno.Enabled = False
+        SoloCell.Enabled = False
+        Try
+            Dim N As Integer = Await Task.Run(Function() SalvaDifferenze())
+            ModificheApplicate = True
+            Griglia.Rows.Clear()
+            Stato.Text = "Allineamento completato. Record modificati: " & N.ToString()
+        Catch ex As Exception
+            Stato.Text = "Allineamento non eseguito: " & ex.Message
+        Finally
+            Anteprima = Nothing
+            Occupato = False
+            Analizza.Enabled = True
+            Chiudi.Enabled = True
+            Tutto.Enabled = True
+            Singolo.Enabled = True
+            Anno.Enabled = Singolo.Checked
+            SoloCell.Enabled = True
+        End Try
+    End Sub
+
+    Private Function SalvaDifferenze() As Integer
+        Dim Attuale As DataTable = Confronta(AnnoAnalizzato, CellAnalizzato)
+        Dim Chiavi As New HashSet(Of String)(StringComparer.Ordinal)
+        For Each R As DataRow In Anteprima.Rows
+            Chiavi.Add(String.Join(ChrW(0), Array.ConvertAll(R.ItemArray, Function(V) V.ToString())))
+        Next
+        Dim Verifica As New HashSet(Of String)(StringComparer.Ordinal)
+        For Each R As DataRow In Attuale.Rows
+            Verifica.Add(String.Join(ChrW(0), Array.ConvertAll(R.ItemArray, Function(V) V.ToString())))
+        Next
+        If Not Chiavi.SetEquals(Verifica) Then Throw New IOException("Archivio o database cambiato dopo l'analisi. Ripetere la scansione.")
+        Dim Impostazioni As New SqliteConnectionStringBuilder With {.DataSource = Gbl_PathDatabase, .Mode = SqliteOpenMode.ReadWrite}
+        Dim DataScansione As String = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss")
+        Dim N As Integer = 0
+        Using C As New SqliteConnection(Impostazioni.ToString())
+            C.Open()
+            Using T = C.BeginTransaction()
+                Dim UltimoZip As Long
+                Using Q = C.CreateCommand()
+                    Q.Transaction = T
+                    Q.CommandText = "SELECT MAX(COALESCE((SELECT MAX(ID_ZIP) FROM MAIN),0), COALESCE((SELECT MAX(ID) FROM MAIN),0))"
+                    UltimoZip = Convert.ToInt64(Q.ExecuteScalar())
+                End Using
+                If Not Directory.Exists(Gbl_PathMiniature) Then Throw New DirectoryNotFoundException("Cartella ZIP non accessibile: " & Gbl_PathMiniature)
+                For Each Nome As String In Directory.EnumerateFiles(Gbl_PathMiniature, "*.zip")
+                    Dim ID As Long
+                    If Long.TryParse(Path.GetFileNameWithoutExtension(Nome), ID) Then UltimoZip = Math.Max(UltimoZip, ID)
+                Next
+                For Each R As DataRow In Attuale.Rows
+                    Dim Tipo As String = R("Esito").ToString()
+                    If Tipo = "Invariata" OrElse Tipo = "Già assente" Then Continue For
+                    Dim Folder As String = R("Folder").ToString()
+                    Using Q = C.CreateCommand()
+                        Q.Transaction = T
+                        Q.Parameters.AddWithValue("@folder", Folder)
+                        Q.Parameters.AddWithValue("@data", DataScansione)
+                        Select Case Tipo
+                            Case "Nuova"
+                                Dim Parti As String() = Folder.Split(New Char() {"\"c, "/"c}, StringSplitOptions.RemoveEmptyEntries)
+                                Dim Origine As String = If(Parti.Length >= 2 AndAlso String.Equals(Parti(1), "CELL", StringComparison.OrdinalIgnoreCase), "CELL", "")
+                                UltimoZip += 1
+                                Q.CommandText = "INSERT INTO MAIN (ANNO,FOLDER,TITOLO,TOT_FOTO,ORIGINE,ULTIMA_SCANSIONE,PRESENTE,CATALOGATO,ID_ZIP) VALUES (@anno,@folder,@titolo,@foto,@origine,@data,1,0,@zip)"
+                                Q.Parameters.AddWithValue("@anno", Integer.Parse(Parti(0)))
+                                Q.Parameters.AddWithValue("@titolo", Path.GetFileName(Folder))
+                                Q.Parameters.AddWithValue("@foto", Integer.Parse(R("Dopo").ToString()))
+                                Q.Parameters.AddWithValue("@origine", Origine)
+                                Q.Parameters.AddWithValue("@zip", UltimoZip)
+                            Case "Non più presente"
+                                Q.CommandText = "UPDATE MAIN SET PRESENTE=0, ULTIMA_SCANSIONE=@data WHERE FOLDER=@folder AND COALESCE(PRESENTE,1)<>0 AND COALESCE(TOT_FOTO,0)=@prima"
+                                Q.Parameters.AddWithValue("@prima", Integer.Parse(R("Prima").ToString()))
+                            Case "Modificata", "Ripristinata"
+                                Q.CommandText = "UPDATE MAIN SET PRESENTE=1,TOT_FOTO=@foto,ULTIMA_SCANSIONE=@data WHERE FOLDER=@folder AND COALESCE(TOT_FOTO,0)=@prima AND COALESCE(PRESENTE,1)=@presente"
+                                Q.Parameters.AddWithValue("@foto", Integer.Parse(R("Dopo").ToString()))
+                                Q.Parameters.AddWithValue("@prima", Integer.Parse(R("Prima").ToString()))
+                                Q.Parameters.AddWithValue("@presente", If(Tipo = "Ripristinata", 0, 1))
+                            Case Else
+                                Throw New InvalidOperationException(Tipo)
+                        End Select
+                        If Q.ExecuteNonQuery() <> 1 Then Throw New IOException("Record cambiato: " & Folder)
+                        N += 1
+                    End Using
+                Next
+                T.Commit()
+            End Using
+        End Using
+        Return N
+    End Function
 
     Private Function Confronta(AnnoScelto As Integer, Cell As Boolean) As DataTable
         If Not Directory.Exists(Archivio) Then Throw New DirectoryNotFoundException(Archivio)
@@ -182,7 +306,7 @@ Public Class Form_AllineaDatabase
         Dim N As Integer = Form1.ElencoFotoOriginali(Cartella).Length
         If N > 0 Then Disco.Add(Path.GetRelativePath(Archivio, Cartella), N)
         For Each Sotto As String In Directory.GetDirectories(Cartella)
-            If (File.GetAttributes(Sotto) And FileAttributes.ReparsePoint) = 0 Then Scansiona(Sotto, Disco)
+            Scansiona(Sotto, Disco)
         Next
     End Sub
 End Class
