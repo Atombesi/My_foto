@@ -50,8 +50,8 @@ Partial Class Form1
         Comprimi = New ToolStripMenuItem()
         PnlFiltri = New Panel()
         PnlElenco = New Panel()
-        DgvCartelle = New DataGridView()
         TrvCartelle = New TreeView()
+        DgvCartelle = New DataGridView()
         BtnVisualizzazione = New Button()
         PnlDettaglio = New Panel()
         LblDettaglio = New Label()
@@ -75,6 +75,7 @@ Partial Class Form1
         StatoCartelle = New Label()
         StatoFoto = New Label()
         StatoCatalogate = New Label()
+        Barra.SuspendLayout()
         PnlFiltri.SuspendLayout()
         PnlElenco.SuspendLayout()
         CType(DgvCartelle, ComponentModel.ISupportInitialize).BeginInit()
@@ -83,170 +84,248 @@ Partial Class Form1
         PnlStato.SuspendLayout()
         SuspendLayout()
         ' 
-        ' PnlFiltri
+        ' L1
         ' 
-        PnlFiltri.Controls.Add(L1)
-        L1.Name = "L1"
         L1.Location = New Point(8, 8)
+        L1.Name = "L1"
         L1.Size = New Size(390, 20)
         L1.TabIndex = 0
         L1.Text = "Tag da cercare"
-        PnlFiltri.Controls.Add(L2)
-        L2.Name = "L2"
+        ' 
+        ' L2
+        ' 
         L2.Location = New Point(500, 8)
+        L2.Name = "L2"
         L2.Size = New Size(300, 20)
         L2.TabIndex = 1
         L2.Text = "Tag da escludere"
-        PnlFiltri.Controls.Add(CercaInclusi)
-        CercaInclusi.Name = "CercaInclusi"
-        CercaInclusi.Location = New Point(8, 30)
-        CercaInclusi.Size = New Size(390, 25)
-        CercaInclusi.TabIndex = 2
+        ' 
+        ' CercaInclusi
+        ' 
         CercaInclusi.CharacterCasing = CharacterCasing.Upper
-        PnlFiltri.Controls.Add(CercaEsclusi)
-        CercaEsclusi.Name = "CercaEsclusi"
-        CercaEsclusi.Location = New Point(500, 30)
-        CercaEsclusi.Size = New Size(300, 25)
-        CercaEsclusi.TabIndex = 3
+        CercaInclusi.Location = New Point(8, 30)
+        CercaInclusi.Name = "CercaInclusi"
+        CercaInclusi.Size = New Size(390, 23)
+        CercaInclusi.TabIndex = 2
+        ' 
+        ' CercaEsclusi
+        ' 
         CercaEsclusi.CharacterCasing = CharacterCasing.Upper
-        PnlFiltri.Controls.Add(BtnInclusi)
-        BtnInclusi.Name = "BtnInclusi"
+        CercaEsclusi.Location = New Point(500, 30)
+        CercaEsclusi.Name = "CercaEsclusi"
+        CercaEsclusi.Size = New Size(300, 23)
+        CercaEsclusi.TabIndex = 3
+        ' 
+        ' BtnInclusi
+        ' 
         BtnInclusi.Location = New Point(402, 29)
+        BtnInclusi.Name = "BtnInclusi"
         BtnInclusi.Size = New Size(34, 26)
         BtnInclusi.TabIndex = 4
         BtnInclusi.Text = "..."
-        PnlFiltri.Controls.Add(BtnEsclusi)
-        BtnEsclusi.Name = "BtnEsclusi"
+        ' 
+        ' BtnEsclusi
+        ' 
         BtnEsclusi.Location = New Point(804, 29)
+        BtnEsclusi.Name = "BtnEsclusi"
         BtnEsclusi.Size = New Size(34, 26)
         BtnEsclusi.TabIndex = 5
         BtnEsclusi.Text = "..."
-        PnlFiltri.Controls.Add(ModoOR)
-        ModoOR.Name = "ModoOR"
+        ' 
+        ' ModoOR
+        ' 
         ModoOR.Location = New Point(440, 30)
+        ModoOR.Name = "ModoOR"
         ModoOR.Size = New Size(58, 25)
         ModoOR.TabIndex = 6
         ModoOR.Text = "OR"
-        PnlFiltri.Controls.Add(Advanced)
-        Advanced.Name = "Advanced"
+        ' 
+        ' Advanced
+        ' 
         Advanced.Location = New Point(850, 8)
+        Advanced.Name = "Advanced"
         Advanced.Size = New Size(110, 25)
         Advanced.TabIndex = 7
         Advanced.Text = "Advanced"
-        PnlFiltri.Controls.Add(ResetFiltri)
-        ResetFiltri.Name = "ResetFiltri"
+        ' 
+        ' ResetFiltri
+        ' 
         ResetFiltri.Location = New Point(850, 35)
+        ResetFiltri.Name = "ResetFiltri"
         ResetFiltri.Size = New Size(110, 28)
         ResetFiltri.TabIndex = 8
         ResetFiltri.Text = "Azzera filtri"
-        PnlFiltri.Controls.Add(NascondiCell)
+        ' 
+        ' NascondiCell
+        ' 
+        NascondiCell.Location = New Point(7, 6)
         NascondiCell.Name = "NascondiCell"
-        NascondiCell.Location = New Point(980, 4)
-        NascondiCell.Size = New Size(205, 24)
+        NascondiCell.Size = New Size(121, 24)
         NascondiCell.TabIndex = 9
         NascondiCell.Text = "Nascondi CELL"
-        PnlFiltri.Controls.Add(SoloDaCatalogare)
+        ' 
+        ' SoloDaCatalogare
+        ' 
+        SoloDaCatalogare.Location = New Point(139, 5)
         SoloDaCatalogare.Name = "SoloDaCatalogare"
-        SoloDaCatalogare.Location = New Point(980, 52)
-        SoloDaCatalogare.Size = New Size(205, 24)
+        SoloDaCatalogare.Size = New Size(136, 24)
         SoloDaCatalogare.TabIndex = 10
         SoloDaCatalogare.Text = "Solo da catalogare"
-        PnlElenco.Controls.Add(AnniCrescenti)
+        ' 
+        ' AnniCrescenti
+        ' 
+        AnniCrescenti.Location = New Point(176, 40)
         AnniCrescenti.Name = "AnniCrescenti"
-        AnniCrescenti.Location = New Point(176, 8)
         AnniCrescenti.Size = New Size(205, 24)
         AnniCrescenti.TabIndex = 11
         AnniCrescenti.Text = "Anni crescenti"
-        PnlFiltri.Controls.Add(Periodo)
-        Periodo.Name = "Periodo"
+        ' 
+        ' Periodo
+        ' 
         Periodo.Location = New Point(8, 86)
+        Periodo.Name = "Periodo"
         Periodo.Size = New Size(105, 25)
         Periodo.TabIndex = 12
         Periodo.Text = "Periodo dal"
-        PnlFiltri.Controls.Add(Dal)
-        Dal.Name = "Dal"
-        Dal.Location = New Point(115, 86)
-        Dal.Size = New Size(80, 25)
-        Dal.TabIndex = 13
+        ' 
+        ' Dal
+        ' 
         Dal.DropDownStyle = ComboBoxStyle.DropDownList
-        PnlFiltri.Controls.Add(LAl)
-        LAl.Name = "LAl"
+        Dal.Location = New Point(115, 86)
+        Dal.Name = "Dal"
+        Dal.Size = New Size(80, 23)
+        Dal.TabIndex = 13
+        ' 
+        ' LAl
+        ' 
         LAl.Location = New Point(202, 90)
+        LAl.Name = "LAl"
         LAl.Size = New Size(23, 20)
         LAl.TabIndex = 14
         LAl.Text = "Al"
-        PnlFiltri.Controls.Add(Al)
-        Al.Name = "Al"
-        Al.Location = New Point(225, 86)
-        Al.Size = New Size(80, 25)
-        Al.TabIndex = 15
+        ' 
+        ' Al
+        ' 
         Al.DropDownStyle = ComboBoxStyle.DropDownList
-        PnlFiltri.Controls.Add(NoteFiltro)
-        NoteFiltro.Name = "NoteFiltro"
+        Al.Location = New Point(225, 86)
+        Al.Name = "Al"
+        Al.Size = New Size(80, 23)
+        Al.TabIndex = 15
+        ' 
+        ' NoteFiltro
+        ' 
         NoteFiltro.Location = New Point(330, 86)
+        NoteFiltro.Name = "NoteFiltro"
         NoteFiltro.Size = New Size(145, 25)
         NoteFiltro.TabIndex = 16
         NoteFiltro.Text = "Cerca nelle note"
-        PnlFiltri.Controls.Add(TestoNote)
-        TestoNote.Name = "TestoNote"
+        ' 
+        ' TestoNote
+        ' 
         TestoNote.Location = New Point(480, 86)
-        TestoNote.Size = New Size(480, 25)
+        TestoNote.Name = "TestoNote"
+        TestoNote.Size = New Size(480, 23)
         TestoNote.TabIndex = 17
-        PnlDettaglio.Controls.Add(ElencoTag)
-        ElencoTag.Name = "ElencoTag"
+        ' 
+        ' ElencoTag
+        ' 
         ElencoTag.Location = New Point(302, 382)
+        ElencoTag.Name = "ElencoTag"
         ElencoTag.Size = New Size(34, 23)
         ElencoTag.TabIndex = 18
         ElencoTag.Text = "..."
+        ' 
+        ' Barra
+        ' 
         Barra.Dock = DockStyle.None
+        Barra.Items.AddRange(New ToolStripItem() {MenuArchivio, Visualizzazione})
         Barra.Location = New Point(0, 0)
         Barra.Name = "Barra"
-        Barra.Size = New Size(1217, 24)
-        Barra.Items.AddRange(New ToolStripItem() {MenuArchivio, Visualizzazione})
-        MenuArchivio.Text = "Archivio"
+        Barra.Size = New Size(168, 24)
+        Barra.TabIndex = 0
+        ' 
+        ' MenuArchivio
+        ' 
         MenuArchivio.DropDownItems.AddRange(New ToolStripItem() {Scansione, Esci})
+        MenuArchivio.Name = "MenuArchivio"
+        MenuArchivio.Size = New Size(63, 20)
+        MenuArchivio.Text = "Archivio"
+        ' 
+        ' Scansione
+        ' 
+        Scansione.Name = "Scansione"
+        Scansione.Size = New Size(172, 22)
         Scansione.Text = "Scansiona archivio"
+        ' 
+        ' Esci
+        ' 
+        Esci.Name = "Esci"
+        Esci.Size = New Size(172, 22)
         Esci.Text = "Esci"
-        Visualizzazione.Text = "Visualizzazione"
+        ' 
+        ' Visualizzazione
+        ' 
         Visualizzazione.DropDownItems.AddRange(New ToolStripItem() {Espandi, Comprimi})
+        Visualizzazione.Name = "Visualizzazione"
+        Visualizzazione.Size = New Size(97, 20)
+        Visualizzazione.Text = "Visualizzazione"
+        ' 
+        ' Espandi
+        ' 
+        Espandi.Name = "Espandi"
+        Espandi.Size = New Size(164, 22)
         Espandi.Text = "Espandi albero"
+        ' 
+        ' Comprimi
+        ' 
+        Comprimi.Name = "Comprimi"
+        Comprimi.Size = New Size(164, 22)
         Comprimi.Text = "Comprimi albero"
+        ' 
+        ' PnlFiltri
+        ' 
         PnlFiltri.BackColor = Color.FromArgb(CByte(230), CByte(235), CByte(241))
+        PnlFiltri.Controls.Add(L1)
+        PnlFiltri.Controls.Add(L2)
+        PnlFiltri.Controls.Add(CercaInclusi)
+        PnlFiltri.Controls.Add(CercaEsclusi)
+        PnlFiltri.Controls.Add(BtnInclusi)
+        PnlFiltri.Controls.Add(BtnEsclusi)
+        PnlFiltri.Controls.Add(ModoOR)
+        PnlFiltri.Controls.Add(Advanced)
+        PnlFiltri.Controls.Add(ResetFiltri)
+        PnlFiltri.Controls.Add(Periodo)
+        PnlFiltri.Controls.Add(Dal)
+        PnlFiltri.Controls.Add(LAl)
+        PnlFiltri.Controls.Add(Al)
+        PnlFiltri.Controls.Add(NoteFiltro)
+        PnlFiltri.Controls.Add(TestoNote)
         PnlFiltri.Location = New Point(12, 36)
         PnlFiltri.Name = "PnlFiltri"
         PnlFiltri.Size = New Size(1197, 120)
         PnlFiltri.TabIndex = 2
         ' 
-        ' 
-        ' 
-        ' 
-        ' 
-        ' 
-        ' 
-        ' 
-        ' 
-        ' 
-        ' 
-        ' 
-        ' 
-        ' 
-        ' 
-        ' 
-        ' 
-        ' 
-        ' 
-        ' 
-        ' 
         ' PnlElenco
         ' 
         PnlElenco.BorderStyle = BorderStyle.FixedSingle
+        PnlElenco.Controls.Add(AnniCrescenti)
         PnlElenco.Controls.Add(TrvCartelle)
         PnlElenco.Controls.Add(DgvCartelle)
         PnlElenco.Controls.Add(BtnVisualizzazione)
+        PnlElenco.Controls.Add(NascondiCell)
+        PnlElenco.Controls.Add(SoloDaCatalogare)
         PnlElenco.Location = New Point(12, 166)
         PnlElenco.Name = "PnlElenco"
         PnlElenco.Size = New Size(400, 696)
         PnlElenco.TabIndex = 0
+        ' 
+        ' TrvCartelle
+        ' 
+        TrvCartelle.HideSelection = False
+        TrvCartelle.Location = New Point(4, 74)
+        TrvCartelle.Name = "TrvCartelle"
+        TrvCartelle.Size = New Size(388, 611)
+        TrvCartelle.TabIndex = 1
         ' 
         ' DgvCartelle
         ' 
@@ -254,23 +333,19 @@ Partial Class Form1
         DgvCartelle.AllowUserToDeleteRows = False
         DgvCartelle.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill
         DgvCartelle.BackgroundColor = Color.White
-        DgvCartelle.Location = New Point(4, 42)
+        DgvCartelle.Location = New Point(4, 74)
         DgvCartelle.MultiSelect = False
         DgvCartelle.Name = "DgvCartelle"
         DgvCartelle.ReadOnly = True
         DgvCartelle.RowHeadersVisible = False
         DgvCartelle.SelectionMode = DataGridViewSelectionMode.FullRowSelect
-        DgvCartelle.Size = New Size(388, 648)
+        DgvCartelle.Size = New Size(388, 612)
         DgvCartelle.TabIndex = 0
         DgvCartelle.Visible = False
-        ' TrvCartelle
-        TrvCartelle.Location = New Point(4, 42)
-        TrvCartelle.Name = "TrvCartelle"
-        TrvCartelle.Size = New Size(388, 648)
-        TrvCartelle.TabIndex = 1
-        TrvCartelle.HideSelection = False
+        ' 
         ' BtnVisualizzazione
-        BtnVisualizzazione.Location = New Point(4, 4)
+        ' 
+        BtnVisualizzazione.Location = New Point(4, 36)
         BtnVisualizzazione.Name = "BtnVisualizzazione"
         BtnVisualizzazione.Size = New Size(160, 32)
         BtnVisualizzazione.TabIndex = 2
@@ -282,6 +357,7 @@ Partial Class Form1
         PnlDettaglio.AutoScroll = True
         PnlDettaglio.BackColor = Color.White
         PnlDettaglio.BorderStyle = BorderStyle.FixedSingle
+        PnlDettaglio.Controls.Add(ElencoTag)
         PnlDettaglio.Controls.Add(LblDettaglio)
         PnlDettaglio.Controls.Add(LblFolder)
         PnlDettaglio.Controls.Add(LblTitolo)
@@ -343,10 +419,10 @@ Partial Class Form1
         ' 
         ' TxtTag
         ' 
+        TxtTag.CharacterCasing = CharacterCasing.Upper
         TxtTag.Location = New Point(12, 382)
         TxtTag.Name = "TxtTag"
         TxtTag.Size = New Size(286, 23)
-        TxtTag.CharacterCasing = CharacterCasing.Upper
         TxtTag.TabIndex = 5
         ' 
         ' LblNote
@@ -383,8 +459,6 @@ Partial Class Form1
         FlpMiniature.Size = New Size(324, 158)
         FlpMiniature.TabIndex = 9
         ' 
-        ' 
-        ' 
         ' ChkCatalogato
         ' 
         ChkCatalogato.Location = New Point(12, 560)
@@ -392,8 +466,6 @@ Partial Class Form1
         ChkCatalogato.Size = New Size(150, 28)
         ChkCatalogato.TabIndex = 11
         ChkCatalogato.Text = "Catalogato"
-        ' 
-        ' 
         ' 
         ' BtnSalva
         ' 
@@ -403,20 +475,26 @@ Partial Class Form1
         BtnSalva.TabIndex = 13
         BtnSalva.Text = "Salva"
         BtnSalva.UseVisualStyleBackColor = True
+        ' 
+        ' BtnEdit
+        ' 
         BtnEdit.Location = New Point(12, 600)
         BtnEdit.Name = "BtnEdit"
         BtnEdit.Size = New Size(80, 34)
-        BtnEdit.Text = "Edit"
         BtnEdit.TabIndex = 14
+        BtnEdit.Text = "Edit"
         BtnEdit.UseVisualStyleBackColor = True
+        ' 
+        ' BtnAnnulla
+        ' 
         BtnAnnulla.Location = New Point(212, 600)
         BtnAnnulla.Name = "BtnAnnulla"
         BtnAnnulla.Size = New Size(100, 34)
-        BtnAnnulla.Text = "Annulla"
         BtnAnnulla.TabIndex = 15
+        BtnAnnulla.Text = "Annulla"
         BtnAnnulla.UseVisualStyleBackColor = True
         ' 
-        ' PnlStato
+        ' PnlFoto
         ' 
         PnlFoto.BorderStyle = BorderStyle.FixedSingle
         PnlFoto.Controls.Add(LblFotoOriginali)
@@ -425,15 +503,26 @@ Partial Class Form1
         PnlFoto.Name = "PnlFoto"
         PnlFoto.Size = New Size(431, 696)
         PnlFoto.TabIndex = 4
+        ' 
+        ' LblFotoOriginali
+        ' 
         LblFotoOriginali.Location = New Point(8, 8)
         LblFotoOriginali.Name = "LblFotoOriginali"
         LblFotoOriginali.Size = New Size(413, 28)
+        LblFotoOriginali.TabIndex = 0
         LblFotoOriginali.Text = "Fotografie originali"
+        ' 
+        ' FlpFotoOriginali
+        ' 
+        FlpFotoOriginali.AutoScroll = True
+        FlpFotoOriginali.BackColor = Color.White
         FlpFotoOriginali.Location = New Point(4, 42)
         FlpFotoOriginali.Name = "FlpFotoOriginali"
         FlpFotoOriginali.Size = New Size(421, 648)
-        FlpFotoOriginali.AutoScroll = True
-        FlpFotoOriginali.BackColor = Color.White
+        FlpFotoOriginali.TabIndex = 1
+        ' 
+        ' PnlStato
+        ' 
         PnlStato.BackColor = Color.FromArgb(CByte(230), CByte(235), CByte(241))
         PnlStato.Controls.Add(StatoCartelle)
         PnlStato.Controls.Add(StatoFoto)
@@ -473,15 +562,17 @@ Partial Class Form1
         AutoScaleMode = AutoScaleMode.Font
         ClientSize = New Size(1217, 912)
         Controls.Add(Barra)
-        MainMenuStrip = Barra
         Controls.Add(PnlElenco)
         Controls.Add(PnlDettaglio)
         Controls.Add(PnlFiltri)
         Controls.Add(PnlStato)
         Controls.Add(PnlFoto)
+        MainMenuStrip = Barra
         Name = "Form1"
         StartPosition = FormStartPosition.CenterScreen
         Text = "MY_foto - Archivio fotografico"
+        Barra.ResumeLayout(False)
+        Barra.PerformLayout()
         PnlFiltri.ResumeLayout(False)
         PnlFiltri.PerformLayout()
         PnlElenco.ResumeLayout(False)
@@ -491,6 +582,7 @@ Partial Class Form1
         PnlFoto.ResumeLayout(False)
         PnlStato.ResumeLayout(False)
         ResumeLayout(False)
+        PerformLayout()
     End Sub
 
     Friend WithEvents L1 As Label
