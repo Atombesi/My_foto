@@ -14,6 +14,8 @@ Public Class Form_CreaMiniature
     Private ReadOnly BarraCartelle As New ProgressBar()
     Private ReadOnly BarraFoto As New ProgressBar()
     Private ReadOnly BtnStop As New Button()
+    Private ReadOnly LogErrori As New TextBox()
+    Private ReadOnly BtnCopiaLog As New Button()
     Private ReadOnly Annullamento As New CancellationTokenSource()
     Private ReadOnly Dati As DataTable
     Private ReadOnly Destinazione As String
@@ -32,16 +34,31 @@ Public Class Form_CreaMiniature
         Dimensione = Gbl_MiniatureSize
         Qualita = Gbl_MiniatureQuality
         Text = "Crea miniature"
-        ClientSize = New Size(650, 235)
+        ClientSize = New Size(850, 460)
         StartPosition = FormStartPosition.CenterParent
         FormBorderStyle = FormBorderStyle.FixedDialog
         MaximizeBox = False
         MinimizeBox = False
-        Stato.SetBounds(15, 15, 620, 45)
-        BarraCartelle.SetBounds(15, 65, 620, 22)
-        BarraFoto.SetBounds(15, 100, 620, 22)
-        Dettaglio.SetBounds(15, 130, 620, 55)
-        BtnStop.SetBounds(495, 190, 140, 32)
+        Stato.SetBounds(15, 15, 820, 45)
+        BarraCartelle.SetBounds(15, 65, 820, 22)
+        BarraFoto.SetBounds(15, 100, 820, 22)
+        Dettaglio.SetBounds(15, 130, 820, 55)
+        Dim TitoloLog As New Label With {.Text = "Log errori"}
+        TitoloLog.SetBounds(15, 185, 820, 22)
+        LogErrori.SetBounds(15, 210, 820, 195)
+        LogErrori.Multiline = True
+        LogErrori.ReadOnly = True
+        LogErrori.ScrollBars = ScrollBars.Both
+        LogErrori.WordWrap = False
+        LogErrori.BackColor = Color.White
+        LogErrori.ForeColor = Color.DarkRed
+        BtnCopiaLog.SetBounds(545, 418, 140, 32)
+        BtnCopiaLog.Text = "Copia log"
+        AddHandler BtnCopiaLog.Click, Sub()
+                                         If LogErrori.TextLength > 0 Then Clipboard.SetText(LogErrori.Text)
+                                     End Sub
+        BtnStop.SetBounds(695, 418, 140, 32)
+        Controls.AddRange(New Control() {TitoloLog, LogErrori, BtnCopiaLog})
         BtnStop.Text = "Interrompi"
         Controls.AddRange(New Control() {Stato, BarraCartelle, BarraFoto, Dettaglio, BtnStop})
         AddHandler BtnStop.Click, AddressOf Interrompi
@@ -83,18 +100,31 @@ Public Class Form_CreaMiniature
         Next
         BarraFoto.Maximum = CInt(Math.Max(1L, Math.Min(Integer.MaxValue, Totale)))
         Dim Progresso As New Progress(Of Avanzamento)(AddressOf MostraAvanzamento)
+        Dim Log As New Progress(Of String)(AddressOf MostraErrore)
         Try
-            Dim Esito As String = Await Task.Run(Function() Genera(Progresso, Annullamento.Token))
+            Dim Esito As String = Await Task.Run(Function() Genera(Progresso, Log, Annullamento.Token))
             Stato.Text = Esito
         Catch ex As OperationCanceledException
             Stato.Text = "Operazione interrotta. Gli ZIP completati sono conservati."
         Catch ex As Exception
             Stato.Text = "Errore: " & ex.Message
+            MostraErrore(ex.GetType().FullName & ": " & ex.Message)
         Finally
             Attivo = False
             BtnStop.Text = "Chiudi"
             BtnStop.Enabled = True
         End Try
+    End Sub
+
+    Private Sub MostraErrore(Messaggio As String)
+        If IsDisposed Then Return
+        LogErrori.AppendText(Messaggio & Environment.NewLine & Environment.NewLine)
+    End Sub
+
+    Private Sub RegistraErrore(Registro As StreamWriter, Log As IProgress(Of String), Messaggio As String)
+        Registro.WriteLine(Messaggio)
+        Registro.Flush()
+        Log.Report(Messaggio)
     End Sub
 
     Private Sub MostraAvanzamento(A As Avanzamento)
@@ -106,7 +136,7 @@ Public Class Form_CreaMiniature
             Environment.NewLine & $"ZIP: {A.Bytes / 1048576.0:N1} MB - Tempo: {A.Tempo:hh\:mm\:ss}"
     End Sub
 
-    Private Function Genera(Progresso As IProgress(Of Avanzamento), Token As CancellationToken) As String
+    Private Function Genera(Progresso As IProgress(Of Avanzamento), Log As IProgress(Of String), Token As CancellationToken) As String
         If Not Directory.Exists(Archivio) Then Throw New DirectoryNotFoundException(Archivio)
         ' Non consentire output nell'archivio originale.
         Dim Radice As String = Path.TrimEndingDirectorySeparator(Archivio)
@@ -138,7 +168,7 @@ Public Class Form_CreaMiniature
                 If R.IsNull("ID_ZIP") Then
                     Errori += 1
                     Elaborate += 1
-                    Registro.WriteLine(Titolo & " | ID_ZIP non associato.")
+                    RegistraErrore(Registro, Log, Titolo & " | ID_ZIP non associato.")
                     Continue For
                 End If
                 Dim ZipFile As String = Path.Combine(Uscita, Convert.ToInt64(R("ID_ZIP")).ToString(Globalization.CultureInfo.InvariantCulture) & ".zip")
@@ -162,7 +192,7 @@ Public Class Form_CreaMiniature
                                         DatiFoto = CreaJPEG(Nome, Codec)
                                     Catch ex As Exception
                                         Errori += 1
-                                        Registro.WriteLine(Nome & " | " & ex.Message)
+                                        RegistraErrore(Registro, Log, Nome & Environment.NewLine & ex.GetType().FullName & ": " & ex.Message)
                                     End Try
                                     If DatiFoto IsNot Nothing Then
                                         ' Mantiene anche l'estensione originale per evitare omonimie.
@@ -188,7 +218,7 @@ Public Class Form_CreaMiniature
                     Throw
                 Catch ex As Exception
                     Errori += 1
-                    Registro.WriteLine(Titolo & " | " & ex.Message)
+                    RegistraErrore(Registro, Log, R("FOLDER").ToString() & " | " & ZipFile & Environment.NewLine & ex.GetType().FullName & ": " & ex.Message)
                 Finally
                     If File.Exists(Temporaneo) Then File.Delete(Temporaneo)
                 End Try
