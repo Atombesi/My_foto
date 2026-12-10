@@ -114,10 +114,29 @@ Public Class Form1
 
     Private Sub InizializzaMenu()
         AddHandler Scansione.Click, AddressOf Button1_Click
+        AddHandler CreaMiniature.Click, AddressOf AvviaCreaMiniature
         AddHandler Esci.Click, Sub() Close()
         AddHandler Espandi.Click, Sub() TrvCartelle.ExpandAll()
         AddHandler Comprimi.Click, Sub() TrvCartelle.CollapseAll()
         AddHandler BtnEsploraFoto.Click, AddressOf ApriEsploraFoto
+    End Sub
+
+    Private Sub AvviaCreaMiniature(sender As Object, e As EventArgs)
+        If InModifica Then Return
+        If String.IsNullOrWhiteSpace(Gbl_PathMiniature) OrElse String.IsNullOrWhiteSpace(Gbl_PathArchivio) Then
+            MessageBox.Show("Configurare PATH delle miniature e ARCHIVIO nel file INI.")
+            Return
+        End If
+        Try
+            If MessageBox.Show("Generare gli ZIP in:" & Environment.NewLine & Gbl_PathMiniature &
+                               Environment.NewLine & "Gli ZIP già presenti saranno saltati.", "Crea miniature",
+                               MessageBoxButtons.YesNo, MessageBoxIcon.Question) <> DialogResult.Yes Then Return
+            Using F As New Form_CreaMiniature(CaricaCartelle())
+                F.ShowDialog(Me)
+            End Using
+        Catch ex As Exception
+            MessageBox.Show(ex.Message)
+        End Try
     End Sub
 
     Private Sub ApriEsploraFoto(sender As Object, e As EventArgs)
