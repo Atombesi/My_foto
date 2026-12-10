@@ -7,6 +7,44 @@ Public Class Form1
     Private IconeAlbero As ImageList
     Private ReadOnly SuggerimentiTag As New ListBox()
     Private AggiornamentoTag As Boolean
+    Private TagPrimaModifica As String = ""
+    Private CatalogatoSceltoManualmente As Boolean
+
+    Private Sub SpuntaCatalogatoAutomaticamente()
+        If InModifica AndAlso Not CatalogatoSceltoManualmente Then
+            ChkCatalogato.Checked = True
+        End If
+    End Sub
+
+    Private Sub ChkCatalogato_Click(sender As Object, e As EventArgs) Handles ChkCatalogato.Click
+        If InModifica Then CatalogatoSceltoManualmente = True
+    End Sub
+
+    Private Sub TxtNote_TextChanged(sender As Object, e As EventArgs) Handles TxtNote.TextChanged
+        SpuntaCatalogatoAutomaticamente()
+    End Sub
+
+    Private Sub VerificaInserimentoTag()
+        If Not InModifica Then Return
+        Dim Precedente As String = TagPrimaModifica
+        Dim Attuale As String = TxtTag.Text
+        TagPrimaModifica = Attuale
+
+        ' Una semplice cancellazione di caratteri non costituisce un nuovo tag.
+        Dim Posizione As Integer = 0
+        For Each C As Char In Precedente
+            If Posizione < Attuale.Length AndAlso C = Attuale(Posizione) Then Posizione += 1
+        Next
+        If Posizione = Attuale.Length Then Return
+
+        Dim TagsPrecedenti As List(Of String) = SeparaTag(Precedente)
+        For Each T As String In SeparaTag(Attuale)
+            If Not TagsPrecedenti.Contains(T) Then
+                SpuntaCatalogatoAutomaticamente()
+                Exit For
+            End If
+        Next
+    End Sub
     Private ReadOnly SuggerimentiRicerca As New ListBox()
     Private CampoRicercaAttivo As TextBox
     Private BloccoSuggerimentiRicerca As Boolean
@@ -940,6 +978,7 @@ Public Class Form1
                 End Using
             End Using
             Miniature.Add(New MiniaturaCatalogo With {.Nome = Nome, .Dati = Dati})
+            SpuntaCatalogatoAutomaticamente()
             MostraMiniature()
         Catch ex As Exception
             MessageBox.Show("Impossibile creare la miniatura: " & ex.Message)
@@ -1053,6 +1092,7 @@ Public Class Form1
     End Sub
 
     Private Sub TxtTag_TextChanged(sender As Object, e As EventArgs) Handles TxtTag.TextChanged
+        VerificaInserimentoTag()
         If Not InModifica OrElse AggiornamentoTag OrElse Not TxtTag.Focused Then Return
         Dim Inizio As Integer
         Dim Fine As Integer
@@ -1175,6 +1215,10 @@ Public Class Form1
 
     Private Sub ImpostaModifica(Attiva As Boolean)
         InModifica = Attiva
+        If Attiva Then
+            TagPrimaModifica = TxtTag.Text
+            CatalogatoSceltoManualmente = False
+        End If
         SuggerimentiTag.Visible = False
         ElencoTag.Enabled = Attiva
         PnlDettaglio.BackColor = If(Attiva, Color.LightYellow, Color.White)
