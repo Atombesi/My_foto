@@ -1,6 +1,7 @@
 ﻿Public Class Class_MAIN
 
     Public Property ID As Long
+    Public Property ID_ZIP As Nullable(Of Long)
     Public Property ANNO As Integer
     Public Property FOLDER As String = ""
     Public Property TITOLO As String = ""
