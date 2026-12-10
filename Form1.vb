@@ -91,6 +91,7 @@ Public Class Form1
 
     Private Sub CaricaElenco()
 
+        AggiornaZipPresenti()
         Dim Tabella As DataTable = CaricaCartelle()
         ' Colonna di ordinamento locale: non viene salvata nel database.
         Tabella.Columns.Add("ORDINE_CELL", GetType(Integer))
@@ -134,6 +135,8 @@ Public Class Form1
             Using F As New Form_CreaMiniature(CaricaCartelle())
                 F.ShowDialog(Me)
             End Using
+            AggiornaZipPresenti()
+            ApplicaFiltri(True)
         Catch ex As Exception
             MessageBox.Show(ex.Message)
         End Try
@@ -655,6 +658,29 @@ Public Class Form1
 
     End Sub
 
+    Private ReadOnly ZipPresenti As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase)
+
+    Private Sub AggiornaZipPresenti()
+        ZipPresenti.Clear()
+        If String.IsNullOrWhiteSpace(Gbl_PathMiniature) OrElse Not Directory.Exists(Gbl_PathMiniature) Then Return
+        Try
+            For Each Nome As String In Directory.EnumerateFiles(Gbl_PathMiniature, "*.zip")
+                ZipPresenti.Add(Path.GetFileName(Nome))
+            Next
+        Catch ex As IOException
+            ZipPresenti.Clear()
+        Catch ex As UnauthorizedAccessException
+            ZipPresenti.Clear()
+        End Try
+    End Sub
+
+    Private Function StatoZip(Riga As DataRow) As String
+        If Riga Is Nothing Then Return ""
+        If Riga.IsNull("ID_ZIP") Then Return "ZIP non associato"
+        Dim Nome As String = Convert.ToInt64(Riga("ID_ZIP")).ToString(Globalization.CultureInfo.InvariantCulture) & ".zip"
+        Return If(ZipPresenti.Contains(Nome), "", "ZIP mancante")
+    End Function
+
     Private Sub InizializzaIconeAlbero()
         IconeAlbero = New ImageList With {
             .ImageSize = New Size(16, 16),
@@ -671,6 +697,17 @@ Public Class Form1
             End Using
         End Using
         IconeAlbero.Images.Add("CELL", Cell)
+        Dim Mancante As New Bitmap(16, 16)
+        Using G As Graphics = Graphics.FromImage(Mancante)
+            G.Clear(Color.Transparent)
+            G.FillEllipse(Brushes.Red, 5, 5, 6, 6)
+        End Using
+        IconeAlbero.Images.Add("ZIP_MANCANTE", Mancante)
+        Dim CellMancante As New Bitmap(Cell)
+        Using G As Graphics = Graphics.FromImage(CellMancante)
+            G.FillEllipse(Brushes.Red, 10, 0, 6, 6)
+        End Using
+        IconeAlbero.Images.Add("CELL_ZIP_MANCANTE", CellMancante)
         TrvCartelle.ImageList = IconeAlbero
         TrvCartelle.ImageKey = "VUOTA"
         TrvCartelle.SelectedImageKey = "VUOTA"
@@ -707,7 +744,11 @@ Public Class Form1
                 Dim Nodo As TreeNode = NodoAnno.Nodes.Add(Riga("TITOLO").ToString() &
                                                           " (" & TotFoto.ToString("N0") & " foto)")
                 Nodo.Tag = Riga
-                Nodo.ImageKey = If(AppartieneRamoCell(Riga), "CELL", "VUOTA")
+                If StatoZip(Riga) <> "" Then
+                    Nodo.ImageKey = If(AppartieneRamoCell(Riga), "CELL_ZIP_MANCANTE", "ZIP_MANCANTE")
+                Else
+                    Nodo.ImageKey = If(AppartieneRamoCell(Riga), "CELL", "VUOTA")
+                End If
                 Nodo.SelectedImageKey = Nodo.ImageKey
 
                 If Not Riga.IsNull("CATALOGATO") AndAlso Convert.ToInt64(Riga("CATALOGATO")) = 1 Then
@@ -774,6 +815,8 @@ Public Class Form1
     Private Sub VisualizzaDettaglio(Riga As DataRow)
 
         RigaCorrente = Riga
+        LblZip.Text = StatoZip(Riga)
+        LblZip.Visible = LblZip.Text <> ""
         ImpostaModifica(False)
         Miniature.Clear()
         MiniatureCaricate = False
