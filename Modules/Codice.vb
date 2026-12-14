@@ -141,7 +141,7 @@ Module Codice
         Return Risultato
     End Function
 
-    Public Function SalvaCartella(ID As Long, Titolo As String, Tag As String, Note As String, Catalogato As Boolean, Miniature As List(Of MiniaturaCatalogo)) As String
+    Public Function SalvaCartella(ID As Long, Titolo As String, Tag As String, Note As String, Catalogato As Boolean, Miniature As List(Of MiniaturaCatalogo), Optional TagEreditati As Dictionary(Of Long, String) = Nothing) As String
         Dim Impostazioni As New SqliteConnectionStringBuilder With {.DataSource = Gbl_PathDatabase, .Mode = SqliteOpenMode.ReadWrite, .ForeignKeys = True}
         Dim IDs As New List(Of Long)
         Using Connessione As New SqliteConnection(Impostazioni.ToString())
@@ -191,6 +191,17 @@ Module Codice
                     Comando.Parameters.AddWithValue("@ID", ID)
                     If Comando.ExecuteNonQuery() <> 1 Then Throw New InvalidOperationException("Cartella non trovata.")
                 End Using
+                If TagEreditati IsNot Nothing Then
+                    For Each Voce In TagEreditati
+                        Using Comando = Connessione.CreateCommand()
+                            Comando.Transaction = Transazione
+                            Comando.CommandText = "UPDATE MAIN SET TAG=@Tag WHERE ID=@ID"
+                            Comando.Parameters.AddWithValue("@Tag", Voce.Value)
+                            Comando.Parameters.AddWithValue("@ID", Voce.Key)
+                            If Comando.ExecuteNonQuery() <> 1 Then Throw New InvalidOperationException("Sottocartella non trovata.")
+                        End Using
+                    Next
+                End If
                 Transazione.Commit()
                 Return Ordine
             End Using
