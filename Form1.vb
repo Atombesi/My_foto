@@ -905,31 +905,40 @@ Public Class Form1
             .ImageSize = New Size(16, 16),
             .ColorDepth = ColorDepth.Depth32Bit
         }
-        Dim Vuota As New Bitmap(16, 16)
-        IconeAlbero.Images.Add("VUOTA", Vuota)
-        Dim Cell As New Bitmap(16, 16)
-        Using G As Graphics = Graphics.FromImage(Cell)
-            G.Clear(Color.Transparent)
-            Using P As New Pen(Color.DimGray, 1.0F)
-                G.DrawRectangle(P, 5, 2, 6, 11)
-                G.DrawLine(P, 7, 11, 9, 11)
-            End Using
-        End Using
-        IconeAlbero.Images.Add("CELL", Cell)
-        Dim Mancante As New Bitmap(16, 16)
-        Using G As Graphics = Graphics.FromImage(Mancante)
-            G.Clear(Color.Transparent)
-            G.FillEllipse(Brushes.Red, 5, 5, 6, 6)
-        End Using
-        IconeAlbero.Images.Add("ZIP_MANCANTE", Mancante)
-        Dim CellMancante As New Bitmap(Cell)
-        Using G As Graphics = Graphics.FromImage(CellMancante)
-            G.FillEllipse(Brushes.Red, 10, 0, 6, 6)
-        End Using
-        IconeAlbero.Images.Add("CELL_ZIP_MANCANTE", CellMancante)
+        IconeAlbero.Images.Add("VUOTA", New Bitmap(16, 16))
+        AggiungiIconaAlbero("NON_CATALOGATA", Color.FromArgb(145, 145, 145), False)
+        AggiungiIconaAlbero("PARZIALE", Color.FromArgb(225, 145, 15), False)
+        AggiungiIconaAlbero("COMPLETA", Color.FromArgb(39, 155, 72), False)
+        AggiungiIconaAlbero("CELL", Color.FromArgb(57, 122, 197), True)
         TrvCartelle.ImageList = IconeAlbero
         TrvCartelle.ImageKey = "VUOTA"
         TrvCartelle.SelectedImageKey = "VUOTA"
+    End Sub
+
+    Private Sub AggiungiIconaAlbero(Chiave As String, Colore As Color, Telefono As Boolean)
+        Dim Immagine As New Bitmap(16, 16)
+        Using G As Graphics = Graphics.FromImage(Immagine)
+            G.Clear(Color.Transparent)
+            G.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias
+            Using Pennello As New SolidBrush(Colore)
+                If Telefono Then
+                    G.FillRectangle(Pennello, 4, 1, 8, 14)
+                    G.FillRectangle(Brushes.White, 5, 3, 6, 9)
+                    G.FillEllipse(Brushes.White, 7, 13, 2, 1)
+                Else
+                    G.FillRectangle(Pennello, 1, 3, 6, 4)
+                    G.FillRectangle(Pennello, 1, 6, 14, 8)
+                End If
+            End Using
+        End Using
+        IconeAlbero.Images.Add(Chiave, Immagine)
+        Dim Mancante As New Bitmap(Immagine)
+        Using G As Graphics = Graphics.FromImage(Mancante)
+            G.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias
+            G.FillEllipse(Brushes.White, 8, 0, 8, 8)
+            G.FillEllipse(Brushes.Red, 9, 1, 6, 6)
+        End Using
+        IconeAlbero.Images.Add(Chiave & "_ZIP_MANCANTE", Mancante)
     End Sub
 
     Private Function AppartieneRamoCell(Riga As DataRow) As Boolean
@@ -1010,8 +1019,6 @@ Public Class Form1
                 End If
                 Nodo.Tag = Riga
                 Nodo.Text = Riga("TITOLO").ToString() & " (" & Convert.ToInt64(If(Riga.IsNull("TOT_FOTO"), 0, Riga("TOT_FOTO"))).ToString("N0") & " foto)"
-                Nodo.ImageKey = If(StatoZip(Riga) <> "", If(AppartieneRamoCell(Riga), "CELL_ZIP_MANCANTE", "ZIP_MANCANTE"), If(AppartieneRamoCell(Riga), "CELL", "VUOTA"))
-                Nodo.SelectedImageKey = Nodo.ImageKey
             Next
             For Each Nodo As TreeNode In TuttiNodi(TrvCartelle.Nodes)
                 Dim Riga As DataRow = TryCast(Nodo.Tag, DataRow)
@@ -1024,6 +1031,19 @@ Public Class Form1
                     Nodo.Text = PrefissoCatalogazione(Totale, Catalogate) & Nodo.Text
                     If Nodo.Parent Is Nothing OrElse Nodo.Nodes.Count > 0 OrElse Totale > 1 Then Nodo.Text &= " [" & Catalogate & "/" & Totale & "]"
                 End If
+                Dim Icona As String = "NON_CATALOGATA"
+                If Riga IsNot Nothing AndAlso AppartieneRamoCell(Riga) Then
+                    Icona = "CELL"
+                ElseIf Totali.ContainsKey(Chiave) Then
+                    If Fatte(Chiave) = Totali(Chiave) Then
+                        Icona = "COMPLETA"
+                    ElseIf Fatte(Chiave) > 0 Then
+                        Icona = "PARZIALE"
+                    End If
+                End If
+                If Riga IsNot Nothing AndAlso StatoZip(Riga) <> "" Then Icona &= "_ZIP_MANCANTE"
+                Nodo.ImageKey = Icona
+                Nodo.SelectedImageKey = Icona
             Next
             TrvCartelle.CollapseAll()
         Finally
