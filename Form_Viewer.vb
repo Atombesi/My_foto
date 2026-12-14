@@ -9,6 +9,7 @@ Public Class Form_Viewer
     Private ReadOnly Precedente As New Button()
     Private ReadOnly Successiva As New Button()
     Private ReadOnly Ultima As New Button()
+    Private ReadOnly ApriFolder As New Button()
     Private ReadOnly Posizione As New Label()
     Private ReadOnly Info As New Label()
     Private Files As String() = Array.Empty(Of String)()
@@ -17,7 +18,7 @@ Public Class Form_Viewer
     Public Sub New()
         Text = "MY_foto - Visualizzatore"
         ClientSize = New Size(850, 620)
-        MinimumSize = New Size(400, 300)
+        MinimumSize = New Size(520, 300)
         StartPosition = FormStartPosition.CenterParent
         FormBorderStyle = FormBorderStyle.Sizable
         KeyPreview = True
@@ -41,7 +42,13 @@ Public Class Form_Viewer
         Next
         Posizione.Size = New Size(110, 30)
         Posizione.TextAlign = ContentAlignment.MiddleCenter
-        Barra.Controls.AddRange(New Control() {Prima, Precedente, Posizione, Successiva, Ultima})
+        ApriFolder.Text = "Open in folder"
+        ApriFolder.Size = New Size(125, 30)
+        ApriFolder.Enabled = False
+        Barra.Controls.AddRange(New Control() {Prima, Precedente, Posizione, Successiva, Ultima, ApriFolder})
+        AddHandler ApriFolder.Click, Sub()
+            If Indice >= 0 AndAlso Indice < Files.Length Then Form1.MostraFileInExplorer(Files(Indice))
+        End Sub
         Info.Location = New Point(8, 588)
         Info.Size = New Size(834, 24)
         Info.Anchor = AnchorStyles.Bottom Or AnchorStyles.Left Or AnchorStyles.Right
@@ -64,6 +71,7 @@ Public Class Form_Viewer
     Private Sub Visualizza(NuovoIndice As Integer)
         If NuovoIndice < 0 OrElse NuovoIndice >= Files.Length Then Return
         Indice = NuovoIndice
+        ApriFolder.Enabled = True
         LiberaImmagine()
         Dim NomeFile As String = Files(Indice)
         Posizione.Text = (Indice + 1).ToString() & " / " & Files.Length.ToString()
