@@ -1652,7 +1652,7 @@ Public Class Form1
                 RigheEreditarie.Add(IDFiglio, Record)
             Next
             If TagEreditati.Count > 0 Then
-                Dim Messaggio As String = "Aggiungere i tag della cartella genitore a " & TagEreditati.Count.ToString() & " sottocartelle?" & Environment.NewLine & Environment.NewLine & TagNormalizzati & Environment.NewLine & Environment.NewLine & "I tag esistenti saranno conservati."
+                Dim Messaggio As String = "Aggiungere i tag della cartella genitore a " & TagEreditati.Count.ToString() & " sottocartelle?" & Environment.NewLine & Environment.NewLine & TagNormalizzati & Environment.NewLine & Environment.NewLine & "I tag esistenti saranno conservati e le sottocartelle saranno segnate come catalogate."
                 If MessageBox.Show(Messaggio, "Ereditarietà dei tag", MessageBoxButtons.YesNo, MessageBoxIcon.Question) <> DialogResult.Yes Then
                     TagEreditati.Clear()
                     RigheEreditarie.Clear()
@@ -1668,6 +1668,7 @@ Public Class Form1
 
         For Each Voce In TagEreditati
             RigheEreditarie(Voce.Key)("TAG") = Voce.Value
+            RigheEreditarie(Voce.Key)("CATALOGATO") = 1
         Next
 
         Riga("TITOLO") = Titolo
