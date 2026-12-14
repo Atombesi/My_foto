@@ -1597,12 +1597,42 @@ Public Class Form1
         Next
         If Nuovi.Count > 0 AndAlso MessageBox.Show("Creare i nuovi tag?" & Environment.NewLine & String.Join(Environment.NewLine, Nuovi), "Nuovi tag", MessageBoxButtons.YesNo, MessageBoxIcon.Question) <> DialogResult.Yes Then Return
         Dim Riga As DataRow = RigaCorrente
+        Dim TagEreditati As New Dictionary(Of Long, String)
+        Dim RigheEreditarie As New Dictionary(Of Long, DataRow)
+        If TagsSalvataggio.Count > 0 AndAlso TagNormalizzati <> String.Join(";", SeparaTag(Riga("TAG").ToString())) Then
+            Dim Prefisso As String = Riga("FOLDER").ToString().Replace("/"c, "\"c).TrimEnd("\"c) & "\"
+            For Each Record As DataRow In ArchivioCompleto.Rows
+                If Record.IsNull("PRESENTE") OrElse Convert.ToInt64(Record("PRESENTE")) = 0 Then Continue For
+                Dim Folder As String = Record("FOLDER").ToString().Replace("/"c, "\"c)
+                If Not Folder.StartsWith(Prefisso, StringComparison.OrdinalIgnoreCase) Then Continue For
+                Dim TagsFiglio As List(Of String) = SeparaTag(Record("TAG").ToString())
+                Dim NumeroPrima As Integer = TagsFiglio.Count
+                For Each T As String In TagsSalvataggio
+                    If Not TagsFiglio.Contains(T) Then TagsFiglio.Add(T)
+                Next
+                If TagsFiglio.Count = NumeroPrima Then Continue For
+                Dim IDFiglio As Long = Convert.ToInt64(Record("ID"))
+                TagEreditati.Add(IDFiglio, String.Join(";", TagsFiglio))
+                RigheEreditarie.Add(IDFiglio, Record)
+            Next
+            If TagEreditati.Count > 0 Then
+                Dim Messaggio As String = "Aggiungere i tag della cartella genitore a " & TagEreditati.Count.ToString() & " sottocartelle?" & Environment.NewLine & Environment.NewLine & TagNormalizzati & Environment.NewLine & Environment.NewLine & "I tag esistenti saranno conservati."
+                If MessageBox.Show(Messaggio, "Ereditarietà dei tag", MessageBoxButtons.YesNo, MessageBoxIcon.Question) <> DialogResult.Yes Then
+                    TagEreditati.Clear()
+                    RigheEreditarie.Clear()
+                End If
+            End If
+        End If
         Try
-            Riga("PICTURES") = SalvaCartella(Convert.ToInt64(Riga("ID")), Titolo, TagNormalizzati, TxtNote.Text, ChkCatalogato.Checked, Miniature)
+            Riga("PICTURES") = SalvaCartella(Convert.ToInt64(Riga("ID")), Titolo, TagNormalizzati, TxtNote.Text, ChkCatalogato.Checked, Miniature, TagEreditati)
         Catch ex As Exception
             MessageBox.Show(ex.Message)
             Return
         End Try
+
+        For Each Voce In TagEreditati
+            RigheEreditarie(Voce.Key)("TAG") = Voce.Value
+        Next
 
         Riga("TITOLO") = Titolo
         Riga("TAG") = TagNormalizzati
