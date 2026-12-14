@@ -195,7 +195,7 @@ Module Codice
                     For Each Voce In TagEreditati
                         Using Comando = Connessione.CreateCommand()
                             Comando.Transaction = Transazione
-                            Comando.CommandText = "UPDATE MAIN SET TAG=@Tag WHERE ID=@ID"
+                            Comando.CommandText = "UPDATE MAIN SET TAG=@Tag, CATALOGATO=1 WHERE ID=@ID"
                             Comando.Parameters.AddWithValue("@Tag", Voce.Value)
                             Comando.Parameters.AddWithValue("@ID", Voce.Key)
                             If Comando.ExecuteNonQuery() <> 1 Then Throw New InvalidOperationException("Sottocartella non trovata.")
