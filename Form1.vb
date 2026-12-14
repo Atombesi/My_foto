@@ -902,43 +902,45 @@ Public Class Form1
 
     Private Sub InizializzaIconeAlbero()
         IconeAlbero = New ImageList With {
-            .ImageSize = New Size(16, 16),
+            .ImageSize = New Size(24, 16),
             .ColorDepth = ColorDepth.Depth32Bit
         }
-        IconeAlbero.Images.Add("VUOTA", New Bitmap(16, 16))
-        AggiungiIconaAlbero("NON_CATALOGATA", Color.FromArgb(145, 145, 145), False)
-        AggiungiIconaAlbero("PARZIALE", Color.FromArgb(225, 145, 15), False)
-        AggiungiIconaAlbero("COMPLETA", Color.FromArgb(39, 155, 72), False)
-        AggiungiIconaAlbero("CELL", Color.FromArgb(57, 122, 197), True)
+        For Each Cell As Boolean In New Boolean() {False, True}
+            For Each Stato As String In New String() {"NON_CATALOGATA", "PARZIALE", "COMPLETA"}
+                For Each ZipMancante As Boolean In New Boolean() {False, True}
+                    Dim Chiave As String = If(Cell, "CELL_", "") & Stato & If(ZipMancante, "_ZIP_MANCANTE", "")
+                    Dim Immagine As New Bitmap(24, 16)
+                    Using G As Graphics = Graphics.FromImage(Immagine)
+                        G.Clear(Color.Transparent)
+                        G.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias
+                        If Cell Then
+                            Using P As New Pen(Color.FromArgb(57, 122, 197), 1.5F)
+                                G.DrawRectangle(P, 1, 2, 6, 11)
+                                G.DrawLine(P, 3, 11, 5, 11)
+                            End Using
+                        End If
+                        If Stato = "COMPLETA" Then
+                            Using P As New Pen(Color.FromArgb(39, 155, 72), 2.2F)
+                                G.DrawLines(P, New Point() {New Point(10, 8), New Point(13, 11), New Point(19, 4)})
+                            End Using
+                        ElseIf Stato = "PARZIALE" Then
+                            Using P As New Pen(Color.FromArgb(225, 145, 15), 1.5F)
+                                G.DrawEllipse(P, 10, 3, 9, 9)
+                                Using B As New SolidBrush(P.Color)
+                                    G.FillPie(B, 10, 3, 9, 9, -90, 180)
+                                End Using
+                            End Using
+                        End If
+                        If ZipMancante Then G.FillEllipse(Brushes.Red, 19, 0, 5, 5)
+                    End Using
+                    IconeAlbero.Images.Add(Chiave, Immagine)
+                Next
+            Next
+        Next
+        IconeAlbero.Images.Add("VUOTA", New Bitmap(24, 16))
         TrvCartelle.ImageList = IconeAlbero
         TrvCartelle.ImageKey = "VUOTA"
         TrvCartelle.SelectedImageKey = "VUOTA"
-    End Sub
-
-    Private Sub AggiungiIconaAlbero(Chiave As String, Colore As Color, Telefono As Boolean)
-        Dim Immagine As New Bitmap(16, 16)
-        Using G As Graphics = Graphics.FromImage(Immagine)
-            G.Clear(Color.Transparent)
-            G.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias
-            Using Pennello As New SolidBrush(Colore)
-                If Telefono Then
-                    G.FillRectangle(Pennello, 4, 1, 8, 14)
-                    G.FillRectangle(Brushes.White, 5, 3, 6, 9)
-                    G.FillEllipse(Brushes.White, 7, 13, 2, 1)
-                Else
-                    G.FillRectangle(Pennello, 1, 3, 6, 4)
-                    G.FillRectangle(Pennello, 1, 6, 14, 8)
-                End If
-            End Using
-        End Using
-        IconeAlbero.Images.Add(Chiave, Immagine)
-        Dim Mancante As New Bitmap(Immagine)
-        Using G As Graphics = Graphics.FromImage(Mancante)
-            G.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias
-            G.FillEllipse(Brushes.White, 8, 0, 8, 8)
-            G.FillEllipse(Brushes.Red, 9, 1, 6, 6)
-        End Using
-        IconeAlbero.Images.Add(Chiave & "_ZIP_MANCANTE", Mancante)
     End Sub
 
     Private Function AppartieneRamoCell(Riga As DataRow) As Boolean
@@ -1023,17 +1025,14 @@ Public Class Form1
             For Each Nodo As TreeNode In TuttiNodi(TrvCartelle.Nodes)
                 Dim Riga As DataRow = TryCast(Nodo.Tag, DataRow)
                 Dim Chiave As String = If(Riga Is Nothing, Nodo.Name, PercorsoAlbero(Riga))
-                If Riga IsNot Nothing AndAlso AppartieneRamoCell(Riga) Then
-                    If Not Riga.IsNull("CATALOGATO") AndAlso Convert.ToInt64(Riga("CATALOGATO")) = 1 Then Nodo.Text = "✓ " & Nodo.Text
-                ElseIf Totali.ContainsKey(Chiave) Then
+                If Not (Riga IsNot Nothing AndAlso AppartieneRamoCell(Riga)) AndAlso Totali.ContainsKey(Chiave) Then
                     Dim Totale As Integer = Totali(Chiave)
                     Dim Catalogate As Integer = Fatte(Chiave)
-                    Nodo.Text = PrefissoCatalogazione(Totale, Catalogate) & Nodo.Text
                     If Nodo.Parent Is Nothing OrElse Nodo.Nodes.Count > 0 OrElse Totale > 1 Then Nodo.Text &= " [" & Catalogate & "/" & Totale & "]"
                 End If
                 Dim Icona As String = "NON_CATALOGATA"
                 If Riga IsNot Nothing AndAlso AppartieneRamoCell(Riga) Then
-                    Icona = "CELL"
+                    Icona = If(Not Riga.IsNull("CATALOGATO") AndAlso Convert.ToInt64(Riga("CATALOGATO")) = 1, "CELL_COMPLETA", "CELL_NON_CATALOGATA")
                 ElseIf Totali.ContainsKey(Chiave) Then
                     If Fatte(Chiave) = Totali(Chiave) Then
                         Icona = "COMPLETA"
