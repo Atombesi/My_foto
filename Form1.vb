@@ -1141,6 +1141,33 @@ Public Class Form1
         End While
     End Sub
 
+    Private MenuFotoOriginali As ContextMenuStrip
+
+    Private ReadOnly Property MenuOriginali As ContextMenuStrip
+        Get
+            If MenuFotoOriginali Is Nothing Then
+                MenuFotoOriginali = New ContextMenuStrip()
+                MenuFotoOriginali.Items.Add("Mostra in Esplora file", Nothing, Sub()
+                    Dim Foto As PictureBox = TryCast(MenuFotoOriginali.SourceControl, PictureBox)
+                    If Foto IsNot Nothing Then MostraFileInExplorer(CStr(Foto.Tag))
+                End Sub)
+                AddHandler Me.Disposed, Sub() MenuFotoOriginali.Dispose()
+            End If
+            Return MenuFotoOriginali
+        End Get
+    End Property
+
+    Public Shared Sub MostraFileInExplorer(NomeFile As String)
+        Try
+            If Not File.Exists(NomeFile) Then Throw New FileNotFoundException("Fotografia non trovata.", NomeFile)
+            Dim Argomenti As String = "/select," & ChrW(34) & Path.GetFullPath(NomeFile) & ChrW(34)
+            Using Processo As System.Diagnostics.Process = System.Diagnostics.Process.Start("explorer.exe", Argomenti)
+            End Using
+        Catch ex As Exception
+            MessageBox.Show(ex.Message, "Esplora file", MessageBoxButtons.OK, MessageBoxIcon.Warning)
+        End Try
+    End Sub
+
     Private Async Sub CaricaFotoOriginali(Percorso As String)
         If Percorso = PercorsoFotoCorrente Then Return
         PercorsoFotoCorrente = Percorso
@@ -1184,6 +1211,7 @@ Public Class Form1
                 End If
 
                 AddHandler Foto.DoubleClick, AddressOf ApriFotoOriginale
+                Foto.ContextMenuStrip = MenuOriginali
                 FlpFotoOriginali.Controls.Add(Foto)
                 Totale += 1
                 LblFotoOriginali.Text = "Fotografie originali: " & Totale & "/" & Files.Length
