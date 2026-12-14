@@ -12,9 +12,14 @@ Public Class Form_EsploraFoto
     Private Versione As Integer
     Private AnteprimaAttiva As Boolean
     Private Viewer As Form_Viewer
+    Private ReadOnly MenuFoto As New ContextMenuStrip()
+    Private FileMenu As String = ""
+    Private FileAnteprima As String = ""
 
     Public Sub New()
         InitializeComponent()
+        MenuFoto.Items.Add("Mostra in Esplora file", Nothing, Sub() Form1.MostraFileInExplorer(FileMenu))
+        AddHandler Me.Disposed, Sub() MenuFoto.Dispose()
     End Sub
 
     Public Sub Prepara(Percorsi As String(), Titoli As String(), Ricerca As String)
@@ -108,6 +113,7 @@ Public Class Form_EsploraFoto
         If I < 0 OrElse I >= Foto.Count Then
             Dim Precedente As Image = PicFoto.Image
             PicFoto.Image = Nothing
+            FileAnteprima = ""
             If Precedente IsNot Nothing Then Precedente.Dispose()
             LblFoto.Text = ""
             Return
@@ -124,6 +130,7 @@ Public Class Form_EsploraFoto
         End If
         Dim Vecchia As Image = PicFoto.Image
         PicFoto.Image = Img
+        FileAnteprima = F.File
         If Vecchia IsNot Nothing Then Vecchia.Dispose()
         LblFoto.Text = (I + 1) & " / " & Foto.Count & " - " & F.Titolo & " - " & Path.GetFileName(F.File)
         If Img Is Nothing Then LblFoto.Text &= " - Immagine non leggibile"
@@ -142,6 +149,20 @@ Public Class Form_EsploraFoto
             Return Nothing
         End Try
     End Function
+
+    Private Sub MenuGriglia(sender As Object, e As DataGridViewCellMouseEventArgs) Handles Griglia.CellMouseClick
+        If e.Button <> MouseButtons.Right OrElse e.RowIndex < 0 OrElse e.ColumnIndex < 0 Then Return
+        Dim I As Integer = e.RowIndex * 2 + e.ColumnIndex
+        If I >= Foto.Count Then Return
+        FileMenu = Foto(I).File
+        MenuFoto.Show(Cursor.Position)
+    End Sub
+
+    Private Sub MenuAnteprima(sender As Object, e As MouseEventArgs) Handles PicFoto.MouseUp
+        If e.Button <> MouseButtons.Right OrElse FileAnteprima = "" Then Return
+        FileMenu = FileAnteprima
+        MenuFoto.Show(Cursor.Position)
+    End Sub
 
     Private Sub ApriViewer(sender As Object, e As EventArgs) Handles PicFoto.DoubleClick
         If Griglia.CurrentCell Is Nothing OrElse Foto.Count = 0 Then Return
