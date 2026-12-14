@@ -254,10 +254,9 @@ Public Class Form1
     End Sub
 
     Private Function TrovaNodoVerifica(ID As Long) As TreeNode
-        For Each Anno As TreeNode In TrvCartelle.Nodes
-            For Each Nodo As TreeNode In Anno.Nodes
-                If Convert.ToInt64(DirectCast(Nodo.Tag, DataRow)("ID")) = ID Then Return Nodo
-            Next
+        For Each Nodo As TreeNode In TuttiNodi(TrvCartelle.Nodes)
+            Dim Riga As DataRow = TryCast(Nodo.Tag, DataRow)
+            If Riga IsNot Nothing AndAlso Convert.ToInt64(Riga("ID")) = ID Then Return Nodo
         Next
         Return Nothing
     End Function
@@ -667,43 +666,32 @@ Public Class Form1
 
     Private Sub ApplicaFiltri(Optional MantieniPosizione As Boolean = False)
         If AggiornaFiltri OrElse InModifica OrElse ArchivioCompleto Is Nothing Then Return
-        Dim AnniEspansi As New HashSet(Of Integer)
+        Dim Espansi As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase)
         Dim IDSelezionato As Long = -1
         Dim AnnoSelezionato As Integer = -1
         Dim Successivi As New List(Of Long)
         Dim Precedenti As New List(Of Long)
-        Dim AnnoSuperiore As Integer = -1
-        Dim IDSuperiore As Long = -1
+        Dim ChiaveSuperiore As String = ""
         If MantieniPosizione Then
             If RigaCorrente IsNot Nothing Then
                 IDSelezionato = Convert.ToInt64(RigaCorrente("ID"))
                 AnnoSelezionato = Convert.ToInt32(RigaCorrente("ANNO"))
-                Dim Trovato As Boolean = False
-                For Each N As TreeNode In TrvCartelle.Nodes
-                    For Each Figlio As TreeNode In N.Nodes
-                        Dim ID As Long = Convert.ToInt64(DirectCast(Figlio.Tag, DataRow)("ID"))
-                        If ID = IDSelezionato Then
-                            Trovato = True
-                        ElseIf Trovato Then
-                            Successivi.Add(ID)
-                        Else
-                            Precedenti.Insert(0, ID)
-                        End If
-                    Next
-                Next
             End If
-            For Each N As TreeNode In TrvCartelle.Nodes
-                If N.IsExpanded Then AnniEspansi.Add(Convert.ToInt32(N.Tag))
-            Next
-            Dim Superiore As TreeNode = TrvCartelle.TopNode
-            If Superiore IsNot Nothing Then
-                If Superiore.Parent Is Nothing Then
-                    AnnoSuperiore = Convert.ToInt32(Superiore.Tag)
+            Dim Trovato As Boolean = False
+            For Each N As TreeNode In TuttiNodi(TrvCartelle.Nodes)
+                If N.IsExpanded Then Espansi.Add(N.Name)
+                Dim R As DataRow = TryCast(N.Tag, DataRow)
+                If R Is Nothing Then Continue For
+                Dim ID As Long = Convert.ToInt64(R("ID"))
+                If ID = IDSelezionato Then
+                    Trovato = True
+                ElseIf Trovato Then
+                    Successivi.Add(ID)
                 Else
-                    IDSuperiore = Convert.ToInt64(DirectCast(Superiore.Tag, DataRow)("ID"))
-                    AnnoSuperiore = Convert.ToInt32(Superiore.Parent.Tag)
+                    Precedenti.Insert(0, ID)
                 End If
-            End If
+            Next
+            If TrvCartelle.TopNode IsNot Nothing Then ChiaveSuperiore = TrvCartelle.TopNode.Name
         End If
         Dim Righe As New List(Of DataRow)
         Dim Vista As DataView = ArchivioCompleto.DefaultView
@@ -751,33 +739,24 @@ Public Class Form1
             ContaRisultati(Righe)
             Dim NodoScelto As TreeNode = Nothing
             Dim NodoSuperiore As TreeNode = Nothing
-            If MantieniPosizione Then
-                For Each N As TreeNode In TrvCartelle.Nodes
-                    Dim Anno As Integer = Convert.ToInt32(N.Tag)
-                    If AnniEspansi.Contains(Anno) Then N.Expand()
-                    If Anno = AnnoSuperiore Then NodoSuperiore = N
-                    For Each Figlio As TreeNode In N.Nodes
-                        Dim ID As Long = Convert.ToInt64(DirectCast(Figlio.Tag, DataRow)("ID"))
-                        If ID = IDSelezionato Then NodoScelto = Figlio
-                        If ID = IDSuperiore Then NodoSuperiore = Figlio
-                    Next
-                Next
-            ElseIf RicercaAttiva AndAlso Righe.Count > 0 Then
-                TrvCartelle.ExpandAll()
-                NodoScelto = TrvCartelle.Nodes(0).Nodes(0)
-            End If
-            If MantieniPosizione AndAlso NodoScelto Is Nothing AndAlso IDSelezionato >= 0 AndAlso SoloDaCatalogare.Checked Then
-                Dim Nodi As New Dictionary(Of Long, TreeNode)
-                For Each N As TreeNode In TrvCartelle.Nodes
-                    For Each Figlio As TreeNode In N.Nodes
-                        Nodi.Add(Convert.ToInt64(DirectCast(Figlio.Tag, DataRow)("ID")), Figlio)
-                    Next
-                Next
+            Dim Nodi As New Dictionary(Of Long, TreeNode)
+            For Each N As TreeNode In TuttiNodi(TrvCartelle.Nodes)
+                If MantieniPosizione AndAlso Espansi.Contains(N.Name) Then N.Expand()
+                If MantieniPosizione AndAlso String.Equals(N.Name, ChiaveSuperiore, StringComparison.OrdinalIgnoreCase) Then NodoSuperiore = N
+                Dim R As DataRow = TryCast(N.Tag, DataRow)
+                If R Is Nothing Then Continue For
+                Dim ID As Long = Convert.ToInt64(R("ID"))
+                Nodi.Add(ID, N)
+                If MantieniPosizione AndAlso ID = IDSelezionato Then NodoScelto = N
+                If Not MantieniPosizione AndAlso RicercaAttiva AndAlso NodoScelto Is Nothing Then NodoScelto = N
+            Next
+            If Not MantieniPosizione AndAlso RicercaAttiva Then TrvCartelle.ExpandAll()
+            If MantieniPosizione AndAlso NodoScelto Is Nothing AndAlso IDSelezionato >= 0 AndAlso (SoloDaCatalogare.Checked OrElse SoloZipMancanti.Checked) Then
                 Dim Candidati As New List(Of Long)(Successivi)
                 Candidati.AddRange(Precedenti)
                 For Each ID As Long In Candidati
                     Dim N As TreeNode = Nothing
-                    If Nodi.TryGetValue(ID, N) AndAlso Convert.ToInt32(N.Parent.Tag) = AnnoSelezionato Then
+                    If Nodi.TryGetValue(ID, N) AndAlso Convert.ToInt32(DirectCast(N.Tag, DataRow)("ANNO")) = AnnoSelezionato Then
                         NodoScelto = N
                         Exit For
                     End If
@@ -787,7 +766,7 @@ Public Class Form1
                         If Nodi.TryGetValue(ID, NodoScelto) Then Exit For
                     Next
                 End If
-                If NodoScelto Is Nothing AndAlso TrvCartelle.Nodes.Count > 0 Then NodoScelto = TrvCartelle.Nodes(0).Nodes(0)
+                If NodoScelto Is Nothing AndAlso Nodi.Count > 0 Then NodoScelto = Nodi.Values.First()
             End If
             If NodoScelto IsNot Nothing Then
                 TrvCartelle.SelectedNode = NodoScelto
@@ -958,60 +937,98 @@ Public Class Form1
         Return PartiFolder.Length >= 2 AndAlso String.Equals(PartiFolder(1), "CELL", StringComparison.OrdinalIgnoreCase)
     End Function
 
-    Private Sub CaricaAlbero(Righe As IEnumerable(Of DataRow))
+    Private Iterator Function TuttiNodi(Nodi As TreeNodeCollection) As IEnumerable(Of TreeNode)
+        For Each Nodo As TreeNode In Nodi
+            Yield Nodo
+            For Each Figlio As TreeNode In TuttiNodi(Nodo.Nodes)
+                Yield Figlio
+            Next
+        Next
+    End Function
 
+    Private Function PercorsoAlbero(Riga As DataRow) As String
+        Return Riga("FOLDER").ToString().Replace("/"c, "\"c).TrimEnd("\"c)
+    End Function
+
+    Private Function PrefissoCatalogazione(Totale As Integer, Catalogate As Integer) As String
+        If Totale > 0 AndAlso Totale = Catalogate Then Return "✓ "
+        If Catalogate > 0 Then Return "◐ "
+        Return ""
+    End Function
+
+    Private Sub CaricaAlbero(Righe As IEnumerable(Of DataRow))
         TrvCartelle.BeginUpdate()
         Try
             TrvCartelle.Nodes.Clear()
-
+            Dim Totali As New Dictionary(Of String, Integer)(StringComparer.OrdinalIgnoreCase)
+            Dim Fatte As New Dictionary(Of String, Integer)(StringComparer.OrdinalIgnoreCase)
+            For Each Riga As DataRow In ArchivioCompleto.Rows
+                If Not Riga.IsNull("PRESENTE") AndAlso Convert.ToInt64(Riga("PRESENTE")) = 0 Then Continue For
+                Dim Parti = PercorsoAlbero(Riga).Split("\"c)
+                Dim Chiave As String = ""
+                For Each Parte As String In Parti
+                    Chiave = If(Chiave = "", Parte, Chiave & "\" & Parte)
+                    If Not Totali.ContainsKey(Chiave) Then
+                        Totali.Add(Chiave, 0)
+                        Fatte.Add(Chiave, 0)
+                    End If
+                    Totali(Chiave) += 1
+                    If Not Riga.IsNull("CATALOGATO") AndAlso Convert.ToInt64(Riga("CATALOGATO")) = 1 Then Fatte(Chiave) += 1
+                Next
+            Next
             Dim Anni As New Dictionary(Of Integer, TreeNode)
-
-            For Each Riga As DataRow In Righe
+            Dim Mappa As New Dictionary(Of String, TreeNode)(StringComparer.OrdinalIgnoreCase)
+            For Each Riga As DataRow In Righe.OrderBy(Function(R) If(AnniCrescenti.Checked, Convert.ToInt32(R("ANNO")), -Convert.ToInt32(R("ANNO")))).ThenBy(Function(R) If(AppartieneRamoCell(R), 1, 0)).ThenBy(Function(R) PercorsoAlbero(R), StringComparer.OrdinalIgnoreCase)
                 Dim Anno As Integer = Convert.ToInt32(Riga("ANNO"))
                 Dim NodoAnno As TreeNode = Nothing
-
                 If Not Anni.TryGetValue(Anno, NodoAnno) Then
-                    NodoAnno = TrvCartelle.Nodes.Add(Anno.ToString())
+                    NodoAnno = TrvCartelle.Nodes.Add(Anno.ToString(), Anno.ToString())
                     NodoAnno.Tag = Anno
+                    NodoAnno.ImageKey = "VUOTA"
+                    NodoAnno.SelectedImageKey = "VUOTA"
                     Anni.Add(Anno, NodoAnno)
                 End If
-
-                Dim TotFoto As Long = 0
-                If Not Riga.IsNull("TOT_FOTO") Then
-                    TotFoto = Convert.ToInt64(Riga("TOT_FOTO"))
-                End If
-
-                Dim Nodo As TreeNode = NodoAnno.Nodes.Add(Riga("TITOLO").ToString() &
-                                                          " (" & TotFoto.ToString("N0") & " foto)")
-                Nodo.Tag = Riga
-                If StatoZip(Riga) <> "" Then
-                    Nodo.ImageKey = If(AppartieneRamoCell(Riga), "CELL_ZIP_MANCANTE", "ZIP_MANCANTE")
+                Dim Chiave As String = PercorsoAlbero(Riga)
+                Dim Nodo As TreeNode = Nothing
+                If AppartieneRamoCell(Riga) Then
+                    Nodo = NodoAnno.Nodes.Add("CELL:" & Chiave, Riga("TITOLO").ToString())
                 Else
-                    Nodo.ImageKey = If(AppartieneRamoCell(Riga), "CELL", "VUOTA")
+                    Dim Parti = Chiave.Split("\"c)
+                    Dim Padre As TreeNode = NodoAnno
+                    Dim Parziale As String = Parti(0)
+                    For I As Integer = 1 To Parti.Length - 1
+                        Parziale &= "\" & Parti(I)
+                        If Not Mappa.TryGetValue(Parziale, Nodo) Then
+                            Nodo = Padre.Nodes.Add(Parziale, Parti(I))
+                            Nodo.ImageKey = "VUOTA"
+                            Nodo.SelectedImageKey = "VUOTA"
+                            Mappa.Add(Parziale, Nodo)
+                        End If
+                        Padre = Nodo
+                    Next
+                    If Nodo Is Nothing Then Nodo = NodoAnno.Nodes.Add(Chiave & "\", Riga("TITOLO").ToString())
                 End If
+                Nodo.Tag = Riga
+                Nodo.Text = Riga("TITOLO").ToString() & " (" & Convert.ToInt64(If(Riga.IsNull("TOT_FOTO"), 0, Riga("TOT_FOTO"))).ToString("N0") & " foto)"
+                Nodo.ImageKey = If(StatoZip(Riga) <> "", If(AppartieneRamoCell(Riga), "CELL_ZIP_MANCANTE", "ZIP_MANCANTE"), If(AppartieneRamoCell(Riga), "CELL", "VUOTA"))
                 Nodo.SelectedImageKey = Nodo.ImageKey
-
-                If Not Riga.IsNull("CATALOGATO") AndAlso Convert.ToInt64(Riga("CATALOGATO")) = 1 Then
-                    Nodo.Text = "✓ " & Nodo.Text
+            Next
+            For Each Nodo As TreeNode In TuttiNodi(TrvCartelle.Nodes)
+                Dim Riga As DataRow = TryCast(Nodo.Tag, DataRow)
+                Dim Chiave As String = If(Riga Is Nothing, Nodo.Name, PercorsoAlbero(Riga))
+                If Riga IsNot Nothing AndAlso AppartieneRamoCell(Riga) Then
+                    If Not Riga.IsNull("CATALOGATO") AndAlso Convert.ToInt64(Riga("CATALOGATO")) = 1 Then Nodo.Text = "✓ " & Nodo.Text
+                ElseIf Totali.ContainsKey(Chiave) Then
+                    Dim Totale As Integer = Totali(Chiave)
+                    Dim Catalogate As Integer = Fatte(Chiave)
+                    Nodo.Text = PrefissoCatalogazione(Totale, Catalogate) & Nodo.Text
+                    If Nodo.Parent Is Nothing OrElse Nodo.Nodes.Count > 0 OrElse Totale > 1 Then Nodo.Text &= " [" & Catalogate & "/" & Totale & "]"
                 End If
             Next
-
-            Dim AnniIncompleti As New HashSet(Of Integer)
-            For Each Riga As DataRow In ArchivioCompleto.Rows
-                If Riga.IsNull("CATALOGATO") OrElse Convert.ToInt64(Riga("CATALOGATO")) <> 1 Then
-                    AnniIncompleti.Add(Convert.ToInt32(Riga("ANNO")))
-                End If
-            Next
-            For Each Coppia In Anni
-                Dim Spunta As String = If(AnniIncompleti.Contains(Coppia.Key), "", "✓ ")
-                Coppia.Value.Text = Spunta & Coppia.Key.ToString() & " (" & Coppia.Value.Nodes.Count.ToString() & " cartelle)"
-            Next
-
             TrvCartelle.CollapseAll()
         Finally
             TrvCartelle.EndUpdate()
         End Try
-
     End Sub
 
     Private Sub BtnVisualizzazione_Click(sender As Object, e As EventArgs) Handles BtnVisualizzazione.Click
@@ -1638,18 +1655,6 @@ Public Class Form1
         Riga("TAG") = TagNormalizzati
         Riga("NOTE") = TxtNote.Text
         Riga("CATALOGATO") = If(ChkCatalogato.Checked, 1, 0)
-
-        Dim TotFoto As Long = 0
-        If Not Riga.IsNull("TOT_FOTO") Then TotFoto = Convert.ToInt64(Riga("TOT_FOTO"))
-
-        For Each NodoAnno As TreeNode In TrvCartelle.Nodes
-            For Each Nodo As TreeNode In NodoAnno.Nodes
-                If Object.ReferenceEquals(Nodo.Tag, Riga) Then
-                    Nodo.Text = If(ChkCatalogato.Checked, "✓ ", "") & Titolo & " (" & TotFoto.ToString("N0") & " foto)"
-                    Exit For
-                End If
-            Next
-        Next
 
         Dim TotCatalogate As Integer = 0
         For Each Record As DataRow In Riga.Table.Rows
