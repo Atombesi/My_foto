@@ -1001,44 +1001,47 @@ Public Class Form1
                 End If
                 Dim Chiave As String = PercorsoAlbero(Riga)
                 Dim Nodo As TreeNode = Nothing
-                If AppartieneRamoCell(Riga) Then
-                    Nodo = NodoAnno.Nodes.Add("CELL:" & Chiave, Riga("TITOLO").ToString())
-                Else
-                    Dim Parti = Chiave.Split("\"c)
-                    Dim Padre As TreeNode = NodoAnno
-                    Dim Parziale As String = Parti(0)
-                    For I As Integer = 1 To Parti.Length - 1
-                        Parziale &= "\" & Parti(I)
-                        If Not Mappa.TryGetValue(Parziale, Nodo) Then
-                            Nodo = Padre.Nodes.Add(Parziale, Parti(I))
-                            Nodo.ImageKey = "VUOTA"
-                            Nodo.SelectedImageKey = "VUOTA"
-                            Mappa.Add(Parziale, Nodo)
-                        End If
-                        Padre = Nodo
-                    Next
-                    If Nodo Is Nothing Then Nodo = NodoAnno.Nodes.Add(Chiave & "\", Riga("TITOLO").ToString())
+                Dim Parti = Chiave.Split("\"c)
+                Dim Padre As TreeNode = NodoAnno
+                Dim Parziale As String = Parti(0)
+                Dim PrimoLivello As Integer = 1
+                If AppartieneRamoCell(Riga) AndAlso Parti.Length > 2 Then
+                    Parziale &= "\" & Parti(1)
+                    PrimoLivello = 2
                 End If
+                For I As Integer = PrimoLivello To Parti.Length - 1
+                    Parziale &= "\" & Parti(I)
+                    If Not Mappa.TryGetValue(Parziale, Nodo) Then
+                        Nodo = Padre.Nodes.Add(Parziale, Parti(I))
+                        Nodo.ImageKey = "VUOTA"
+                        Nodo.SelectedImageKey = "VUOTA"
+                        Mappa.Add(Parziale, Nodo)
+                    End If
+                    Padre = Nodo
+                Next
+                If Nodo Is Nothing Then Nodo = NodoAnno.Nodes.Add(Chiave & "\", Riga("TITOLO").ToString())
                 Nodo.Tag = Riga
                 Nodo.Text = Riga("TITOLO").ToString() & " (" & Convert.ToInt64(If(Riga.IsNull("TOT_FOTO"), 0, Riga("TOT_FOTO"))).ToString("N0") & " foto)"
             Next
             For Each Nodo As TreeNode In TuttiNodi(TrvCartelle.Nodes)
                 Dim Riga As DataRow = TryCast(Nodo.Tag, DataRow)
                 Dim Chiave As String = If(Riga Is Nothing, Nodo.Name, PercorsoAlbero(Riga))
-                If Not (Riga IsNot Nothing AndAlso AppartieneRamoCell(Riga)) AndAlso Totali.ContainsKey(Chiave) Then
+                If Totali.ContainsKey(Chiave) Then
                     Dim Totale As Integer = Totali(Chiave)
                     Dim Catalogate As Integer = Fatte(Chiave)
                     If Nodo.Parent Is Nothing OrElse Nodo.Nodes.Count > 0 OrElse Totale > 1 Then Nodo.Text &= " [" & Catalogate & "/" & Totale & "]"
                 End If
                 Dim Icona As String = "NON_CATALOGATA"
-                If Riga IsNot Nothing AndAlso AppartieneRamoCell(Riga) Then
-                    Icona = If(Not Riga.IsNull("CATALOGATO") AndAlso Convert.ToInt64(Riga("CATALOGATO")) = 1, "CELL_COMPLETA", "CELL_NON_CATALOGATA")
-                ElseIf Totali.ContainsKey(Chiave) Then
+                If Totali.ContainsKey(Chiave) Then
                     If Fatte(Chiave) = Totali(Chiave) Then
                         Icona = "COMPLETA"
                     ElseIf Fatte(Chiave) > 0 Then
                         Icona = "PARZIALE"
                     End If
+                End If
+                Dim PartiNodo = Chiave.Split("\"c)
+                If PartiNodo.Length >= 2 AndAlso PartiNodo.Length <= 3 AndAlso String.Equals(PartiNodo(1), "CELL", StringComparison.OrdinalIgnoreCase) Then
+                    Icona = "CELL_" & Icona
                 End If
                 If Riga IsNot Nothing AndAlso StatoZip(Riga) <> "" Then Icona &= "_ZIP_MANCANTE"
                 Nodo.ImageKey = Icona
