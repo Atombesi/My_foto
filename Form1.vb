@@ -309,6 +309,7 @@ Public Class Form1
                 Throw New IOException("Configurare [ANDROID] PATH_DROPBOX nel file My_foto.ini.")
             End If
             Dim AnnoPubblicazione As Integer
+            Dim CopiaZip As Boolean
             Using F As New Form_AllineaDatabase(0, True)
                 F.ShowDialog(Me)
                 If F.ModificheApplicate Then
@@ -317,6 +318,7 @@ Public Class Form1
                 End If
                 If Not F.ProntoPerPubblicazione Then Return
                 AnnoPubblicazione = F.AnnoPubblicazione
+                CopiaZip = F.CopiaZipPubblicazione
             End Using
             Dim Tabella As DataTable = CaricaCartelle()
             If AnnoPubblicazione <> 0 Then
@@ -440,15 +442,32 @@ Public Class Form1
             If Residui.Count > 0 Then
                 If MessageBox.Show("ZIP ancora da aggiornare: " & Residui.Count & Environment.NewLine & String.Join(Environment.NewLine, Residui) & Environment.NewLine & "Pubblicare comunque?", "Riepilogo verifica ZIP", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) <> DialogResult.Yes Then Return
             End If
-            Dim RigheComplete As DataTable = CaricaCartelle()
+            If Not CopiaZip Then
+                If MessageBox.Show("Gli ZIP non saranno copiati da MY_foto. Sincronizzarli con SyncBackFree prima di utilizzare il nuovo database su Android." & Environment.NewLine & "Pubblicare database e versione?", "Pubblicazione Android", MessageBoxButtons.YesNo, MessageBoxIcon.Question) <> DialogResult.Yes Then Return
+            End If
+            Dim RigheDaCopiare As DataTable = If(CopiaZip AndAlso AnnoPubblicazione <> 0, Tabella, Tabella.Clone())
             Dim EsitoPubblicazione As String = ""
             Using Attesa As New Form With {.Text = "Pubblicazione Android", .ClientSize = New Size(480, 90), .StartPosition = FormStartPosition.CenterParent, .ControlBox = False, .FormBorderStyle = FormBorderStyle.FixedDialog}
-                Dim Stato As New Label With {.Left = 15, .Top = 15, .Width = 450, .Height = 55, .Text = "Copia ZIP e database in Dropbox..."}
-                Attesa.Controls.Add(Stato)
+                Dim Stato As New Label With {.Left = 15, .Top = 15, .Width = 450, .Height = 55, .Text = "Preparazione pubblicazione..."}
+                Dim Barra As New ProgressBar With {.Left = 15, .Top = 65, .Width = 450, .Height = 18, .Maximum = RigheDaCopiare.Rows.Count + 3}
+                Attesa.Controls.AddRange(New Control() {Stato, Barra})
                 Dim Errore As Exception = Nothing
                 AddHandler Attesa.Shown, Async Sub()
                     Try
-                        EsitoPubblicazione = Await Task.Run(Function() PubblicaFileAndroid(Dropbox, RigheComplete))
+                        Dim Progresso As IProgress(Of Integer) = New Progress(Of Integer)(Sub(N)
+                            If Attesa.IsDisposed Then Return
+                            Barra.Value = Math.Min(N, Barra.Maximum)
+                            If N <= RigheDaCopiare.Rows.Count Then
+                                Stato.Text = "Verifica e copia ZIP: " & N & " / " & RigheDaCopiare.Rows.Count
+                            ElseIf N = RigheDaCopiare.Rows.Count + 1 Then
+                                Stato.Text = "Creazione e verifica copia database..."
+                            ElseIf N = RigheDaCopiare.Rows.Count + 2 Then
+                                Stato.Text = "Pubblicazione database e versione..."
+                            Else
+                                Stato.Text = "Pubblicazione completata."
+                            End If
+                        End Sub)
+                        EsitoPubblicazione = Await Task.Run(Function() PubblicaFileAndroid(Dropbox, RigheDaCopiare, CopiaZip, Progresso))
                     Catch ex As Exception
                         Errore = ex
                     Finally
@@ -467,7 +486,7 @@ Public Class Form1
         End Try
     End Sub
 
-    Private Function PubblicaFileAndroid(Destinazione As String, Tabella As DataTable) As String
+    Private Function PubblicaFileAndroid(Destinazione As String, Tabella As DataTable, CopiaZip As Boolean, Progresso As IProgress(Of Integer)) As String
         Dim Radice As String = Path.TrimEndingDirectorySeparator(Path.GetFullPath(Destinazione))
         Dim Origine As String = Path.TrimEndingDirectorySeparator(Path.GetFullPath(Gbl_PathMiniature))
         Dim Archivio As String = Path.TrimEndingDirectorySeparator(Path.GetFullPath(Gbl_PathArchivio))
@@ -475,7 +494,7 @@ Public Class Form1
             If String.Equals(Radice, P, StringComparison.OrdinalIgnoreCase) OrElse Radice.StartsWith(P & Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase) OrElse P.StartsWith(Radice & Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase) Then Throw New IOException("Percorsi di pubblicazione sovrapposti.")
         Next
         Dim CartellaZip As String = Path.Combine(Radice, "Miniature")
-        If Not Directory.Exists(CartellaZip) Then Throw New DirectoryNotFoundException(CartellaZip)
+        If CopiaZip AndAlso Not Directory.Exists(CartellaZip) Then Throw New DirectoryNotFoundException(CartellaZip)
         Dim DbDest As String = Path.Combine(Radice, "MY_foto.db")
         If String.Equals(Path.GetFullPath(Gbl_PathDatabase), DbDest, StringComparison.OrdinalIgnoreCase) Then Throw New IOException("Database sorgente e destinazione coincidono.")
         Dim Manifest As String = Path.Combine(Radice, "My_foto_update.txt")
@@ -484,13 +503,13 @@ Public Class Form1
         Dim TxtTemp As String = Manifest & Suffisso
         Dim Copiati As Integer = 0
         Dim Mancanti As Integer = 0
-        Dim Eliminati As Integer = 0
-        Dim Attesi As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase)
+        Dim Elaborati As Integer = 0
         Try
             For Each R As DataRow In Tabella.Rows
                 If R.IsNull("ID_ZIP") Then Throw New IOException("Cartella senza ID_ZIP: " & R("FOLDER").ToString())
                 Dim Nome As String = Convert.ToInt64(R("ID_ZIP")).ToString(Globalization.CultureInfo.InvariantCulture) & ".zip"
-                Attesi.Add(Nome)
+                Elaborati += 1
+                Progresso.Report(Elaborati)
                 Dim Sorgente As New FileInfo(Path.Combine(Origine, Nome))
                 Dim Arrivo As New FileInfo(Path.Combine(CartellaZip, Nome))
                 If Not Sorgente.Exists Then
@@ -508,6 +527,7 @@ Public Class Form1
                     If File.Exists(Temp) Then File.Delete(Temp)
                 End Try
             Next
+            Progresso.Report(Tabella.Rows.Count + 1)
             Dim Impostazioni As New SqliteConnectionStringBuilder With {.DataSource = Gbl_PathDatabase, .Mode = SqliteOpenMode.ReadOnly, .Pooling = False}
             Dim ImpostazioniCopia As New SqliteConnectionStringBuilder With {.DataSource = DbTemp, .Mode = SqliteOpenMode.ReadWriteCreate, .Pooling = False}
             Using C As New SqliteConnection(Impostazioni.ToString()), D As New SqliteConnection(ImpostazioniCopia.ToString())
@@ -523,16 +543,12 @@ Public Class Form1
             End Using
             Dim Versione As String = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss", Globalization.CultureInfo.InvariantCulture)
             File.WriteAllText(TxtTemp, "VERSION=" & Versione & Environment.NewLine, New System.Text.UTF8Encoding(False))
+            Progresso.Report(Tabella.Rows.Count + 2)
             File.Move(DbTemp, DbDest, True)
-            For Each Nome As String In Directory.EnumerateFiles(CartellaZip, "*.zip")
-                Dim ID As Long
-                If Long.TryParse(Path.GetFileNameWithoutExtension(Nome), ID) AndAlso Not Attesi.Contains(Path.GetFileName(Nome)) Then
-                    File.Delete(Nome)
-                    Eliminati += 1
-                End If
-            Next
             File.Move(TxtTemp, Manifest, True)
-            Return "Pubblicazione locale completata." & Environment.NewLine & "ZIP copiati: " & Copiati & Environment.NewLine & "ZIP eliminati: " & Eliminati & Environment.NewLine & "ZIP locali mancanti: " & Mancanti & Environment.NewLine & "Versione: " & Versione & Environment.NewLine & "Attendere il completamento della sincronizzazione Dropbox."
+            Progresso.Report(Tabella.Rows.Count + 3)
+            Dim RiepilogoZip As String = If(CopiaZip, "ZIP copiati: " & Copiati & Environment.NewLine & "ZIP locali mancanti nell'anno: " & Mancanti, "ZIP: sincronizzazione demandata a SyncBackFree.")
+            Return "Pubblicazione locale completata." & Environment.NewLine & RiepilogoZip & Environment.NewLine & "Versione: " & Versione & Environment.NewLine & "Attendere il completamento della sincronizzazione Dropbox."
         Finally
             If File.Exists(DbTemp) Then File.Delete(DbTemp)
             If File.Exists(TxtTemp) Then File.Delete(TxtTemp)
