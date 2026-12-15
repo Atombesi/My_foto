@@ -304,6 +304,7 @@ Public Class Form1
             If Not Directory.Exists(Gbl_PathArchivio) OrElse Not Directory.Exists(Gbl_PathMiniature) Then
                 Throw New IOException("Verificare i percorsi ARCHIVIO e MINIATURE nel file INI.")
             End If
+            Dim AnnoPubblicazione As Integer
             Using F As New Form_AllineaDatabase(0, True)
                 F.ShowDialog(Me)
                 If F.ModificheApplicate Then
@@ -311,8 +312,16 @@ Public Class Form1
                     CaricaElenco()
                 End If
                 If Not F.ProntoPerPubblicazione Then Return
+                AnnoPubblicazione = F.AnnoPubblicazione
             End Using
             Dim Tabella As DataTable = CaricaCartelle()
+            If AnnoPubblicazione <> 0 Then
+                Dim Filtrata As DataTable = Tabella.Clone()
+                For Each R As DataRow In Tabella.Rows
+                    If Convert.ToInt32(R("ANNO")) = AnnoPubblicazione Then Filtrata.ImportRow(R)
+                Next
+                Tabella = Filtrata
+            End If
             Dim DaGenerare As DataTable = Tabella.Clone()
             Dim Mancanti As Integer = 0
             Dim Obsoleti As Integer = 0
@@ -364,7 +373,7 @@ Public Class Form1
                 Return
             End If
             If DaGenerare.Rows.Count = 0 Then
-                MessageBox.Show("Tutti gli ZIP locali risultano aggiornati.", "Pubblica aggiornamento Android")
+                MessageBox.Show("Tutti gli ZIP locali controllati risultano aggiornati.", "Pubblica aggiornamento Android")
                 Return
             End If
             Dim Selezionati As DataTable = DaGenerare.Clone()
