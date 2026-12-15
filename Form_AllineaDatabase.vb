@@ -93,9 +93,10 @@ Public Class Form_AllineaDatabase
         Stato.Text = "Anteprima in sola lettura. Nessuna modifica al database."
         If PerPubblicazione Then
             Text = "Pubblica aggiornamento Android - allineamento"
+            Analizza.Text = "Pubblica"
             SoloCell.Visible = False
             If Anno.Items.Count = 0 Then Tutto.Checked = True
-            Stato.Text = "Selezionare un anno oppure l'intero archivio, quindi premere Analizza archivio."
+            Stato.Text = "Selezionare un anno oppure l'intero archivio, quindi premere Pubblica."
         End If
     End Sub
 
