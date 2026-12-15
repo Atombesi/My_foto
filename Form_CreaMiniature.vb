@@ -26,12 +26,13 @@ Public Class Form_CreaMiniature
 
     Private ReadOnly Forza As Boolean
 
-    Public Sub New(Tabella As DataTable, Optional Rigenera As Boolean = False)
+    Public Sub New(Tabella As DataTable, Optional Rigenera As Boolean = False, Optional DimensioneTemporanea As Integer = 0)
         Forza = Rigenera
         Dati = Tabella.Copy()
         Destinazione = Path.GetFullPath(Gbl_PathMiniature)
         Archivio = Path.GetFullPath(Gbl_PathArchivio)
-        Dimensione = Gbl_MiniatureSize
+        If DimensioneTemporanea < 0 OrElse DimensioneTemporanea > 4096 Then Throw New ArgumentOutOfRangeException(NameOf(DimensioneTemporanea))
+        Dimensione = If(DimensioneTemporanea = 0, Gbl_MiniatureSize, DimensioneTemporanea)
         Qualita = Gbl_MiniatureQuality
         Text = "Crea miniature"
         ClientSize = New Size(850, 460)
