@@ -304,6 +304,10 @@ Public Class Form1
             If Not Directory.Exists(Gbl_PathArchivio) OrElse Not Directory.Exists(Gbl_PathMiniature) Then
                 Throw New IOException("Verificare i percorsi ARCHIVIO e MINIATURE nel file INI.")
             End If
+            Dim Dropbox As String = ReadINIString(Path.Combine(Gbl_app_path, "My_foto.ini"), "ANDROID", "PATH_DROPBOX", "")
+            If String.IsNullOrWhiteSpace(Dropbox) OrElse Not Directory.Exists(Dropbox) Then
+                Throw New IOException("Configurare [ANDROID] PATH_DROPBOX nel file My_foto.ini.")
+            End If
             Dim AnnoPubblicazione As Integer
             Using F As New Form_AllineaDatabase(0, True)
                 F.ShowDialog(Me)
@@ -372,11 +376,8 @@ Public Class Form1
                 MessageBox.Show("Cartelle senza ID_ZIP: " & SenzaID & ". Allineare il database prima di continuare.")
                 Return
             End If
-            If DaGenerare.Rows.Count = 0 Then
-                MessageBox.Show("Tutti gli ZIP locali controllati risultano aggiornati.", "Pubblica aggiornamento Android")
-                Return
-            End If
             Dim Selezionati As DataTable = DaGenerare.Clone()
+            If DaGenerare.Rows.Count > 0 Then
             Using F As New Form With {.Text = "Verifica ZIP locali", .ClientSize = New Size(920, 480), .MinimumSize = New Size(800, 350), .StartPosition = FormStartPosition.CenterParent}
                 Dim Riepilogo As New Label With {.Text = "ZIP mancanti: " & Mancanti & "   |   ZIP da rigenerare: " & Obsoleti, .Dock = DockStyle.Top, .Height = 32}
                 Dim Griglia As New DataGridView With {.Dock = DockStyle.Fill, .AllowUserToAddRows = False, .AllowUserToDeleteRows = False, .RowHeadersVisible = False, .AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill}
@@ -422,6 +423,7 @@ Public Class Form1
                 F.CancelButton = Annulla
                 If F.ShowDialog(Me) <> DialogResult.OK Then Return
             End Using
+            End If
             If Selezionati.Rows.Count > 0 Then
                 Using F As New Form_CreaMiniature(Selezionati, True)
                     F.ShowDialog(Me)
@@ -435,13 +437,107 @@ Public Class Form1
                 Dim Risultato As Integer = VerificaContenutoZip(Path.Combine(Gbl_PathMiniature, Nome), Path.Combine(Gbl_PathArchivio, R("FOLDER").ToString()))
                 If Risultato <> 0 Then Residui.Add(Nome & " - " & R("FOLDER").ToString() & If(Risultato = 2, " (mancante)", " (non aggiornato / non verificabile)"))
             Next
-            MessageBox.Show(If(Residui.Count = 0, "Tutti gli ZIP locali risultano aggiornati.", "ZIP ancora da aggiornare: " & Residui.Count & Environment.NewLine & String.Join(Environment.NewLine, Residui)), "Riepilogo verifica ZIP")
+            If Residui.Count > 0 Then
+                If MessageBox.Show("ZIP ancora da aggiornare: " & Residui.Count & Environment.NewLine & String.Join(Environment.NewLine, Residui) & Environment.NewLine & "Pubblicare comunque?", "Riepilogo verifica ZIP", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) <> DialogResult.Yes Then Return
+            End If
+            Dim RigheComplete As DataTable = CaricaCartelle()
+            Dim EsitoPubblicazione As String = ""
+            Using Attesa As New Form With {.Text = "Pubblicazione Android", .ClientSize = New Size(480, 90), .StartPosition = FormStartPosition.CenterParent, .ControlBox = False, .FormBorderStyle = FormBorderStyle.FixedDialog}
+                Dim Stato As New Label With {.Left = 15, .Top = 15, .Width = 450, .Height = 55, .Text = "Copia ZIP e database in Dropbox..."}
+                Attesa.Controls.Add(Stato)
+                Dim Errore As Exception = Nothing
+                AddHandler Attesa.Shown, Async Sub()
+                    Try
+                        EsitoPubblicazione = Await Task.Run(Function() PubblicaFileAndroid(Dropbox, RigheComplete))
+                    Catch ex As Exception
+                        Errore = ex
+                    Finally
+                        Attesa.Close()
+                    End Try
+                End Sub
+                Attesa.ShowDialog(Me)
+                If Errore IsNot Nothing Then Throw Errore
+            End Using
+            MessageBox.Show(EsitoPubblicazione, "Pubblicazione Android")
+
         Catch ex As Exception
             MessageBox.Show(ex.Message, "Pubblica aggiornamento Android")
         Finally
             VoceMenu.Enabled = True
         End Try
     End Sub
+
+    Private Function PubblicaFileAndroid(Destinazione As String, Tabella As DataTable) As String
+        Dim Radice As String = Path.TrimEndingDirectorySeparator(Path.GetFullPath(Destinazione))
+        Dim Origine As String = Path.TrimEndingDirectorySeparator(Path.GetFullPath(Gbl_PathMiniature))
+        Dim Archivio As String = Path.TrimEndingDirectorySeparator(Path.GetFullPath(Gbl_PathArchivio))
+        For Each P As String In New String() {Origine, Archivio}
+            If String.Equals(Radice, P, StringComparison.OrdinalIgnoreCase) OrElse Radice.StartsWith(P & Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase) OrElse P.StartsWith(Radice & Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase) Then Throw New IOException("Percorsi di pubblicazione sovrapposti.")
+        Next
+        Dim CartellaZip As String = Path.Combine(Radice, "Miniature")
+        If Not Directory.Exists(CartellaZip) Then Throw New DirectoryNotFoundException(CartellaZip)
+        Dim DbDest As String = Path.Combine(Radice, "MY_foto.db")
+        If String.Equals(Path.GetFullPath(Gbl_PathDatabase), DbDest, StringComparison.OrdinalIgnoreCase) Then Throw New IOException("Database sorgente e destinazione coincidono.")
+        Dim Manifest As String = Path.Combine(Radice, "My_foto_update.txt")
+        Dim Suffisso As String = "." & Guid.NewGuid().ToString("N") & ".tmp"
+        Dim DbTemp As String = DbDest & Suffisso
+        Dim TxtTemp As String = Manifest & Suffisso
+        Dim Copiati As Integer = 0
+        Dim Mancanti As Integer = 0
+        Dim Eliminati As Integer = 0
+        Dim Attesi As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase)
+        Try
+            For Each R As DataRow In Tabella.Rows
+                If R.IsNull("ID_ZIP") Then Throw New IOException("Cartella senza ID_ZIP: " & R("FOLDER").ToString())
+                Dim Nome As String = Convert.ToInt64(R("ID_ZIP")).ToString(Globalization.CultureInfo.InvariantCulture) & ".zip"
+                Attesi.Add(Nome)
+                Dim Sorgente As New FileInfo(Path.Combine(Origine, Nome))
+                Dim Arrivo As New FileInfo(Path.Combine(CartellaZip, Nome))
+                If Not Sorgente.Exists Then
+                    Mancanti += 1
+                    Continue For
+                End If
+                If Arrivo.Exists AndAlso Arrivo.Length = Sorgente.Length AndAlso Arrivo.LastWriteTimeUtc = Sorgente.LastWriteTimeUtc Then Continue For
+                Dim Temp As String = Arrivo.FullName & Suffisso
+                Try
+                    File.Copy(Sorgente.FullName, Temp)
+                    File.SetLastWriteTimeUtc(Temp, Sorgente.LastWriteTimeUtc)
+                    File.Move(Temp, Arrivo.FullName, True)
+                    Copiati += 1
+                Finally
+                    If File.Exists(Temp) Then File.Delete(Temp)
+                End Try
+            Next
+            Dim Impostazioni As New SqliteConnectionStringBuilder With {.DataSource = Gbl_PathDatabase, .Mode = SqliteOpenMode.ReadOnly, .Pooling = False}
+            Dim ImpostazioniCopia As New SqliteConnectionStringBuilder With {.DataSource = DbTemp, .Mode = SqliteOpenMode.ReadWriteCreate, .Pooling = False}
+            Using C As New SqliteConnection(Impostazioni.ToString()), D As New SqliteConnection(ImpostazioniCopia.ToString())
+                C.Open()
+                D.Open()
+                C.BackupDatabase(D)
+                Using Q = D.CreateCommand()
+                    Q.CommandText = "PRAGMA journal_mode=DELETE"
+                    Q.ExecuteScalar()
+                    Q.CommandText = "PRAGMA integrity_check"
+                    If Q.ExecuteScalar().ToString() <> "ok" Then Throw New IOException("Copia database non integra.")
+                End Using
+            End Using
+            Dim Versione As String = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss", Globalization.CultureInfo.InvariantCulture)
+            File.WriteAllText(TxtTemp, "VERSION=" & Versione & Environment.NewLine, New System.Text.UTF8Encoding(False))
+            File.Move(DbTemp, DbDest, True)
+            For Each Nome As String In Directory.EnumerateFiles(CartellaZip, "*.zip")
+                Dim ID As Long
+                If Long.TryParse(Path.GetFileNameWithoutExtension(Nome), ID) AndAlso Not Attesi.Contains(Path.GetFileName(Nome)) Then
+                    File.Delete(Nome)
+                    Eliminati += 1
+                End If
+            Next
+            File.Move(TxtTemp, Manifest, True)
+            Return "Pubblicazione locale completata." & Environment.NewLine & "ZIP copiati: " & Copiati & Environment.NewLine & "ZIP eliminati: " & Eliminati & Environment.NewLine & "ZIP locali mancanti: " & Mancanti & Environment.NewLine & "Versione: " & Versione & Environment.NewLine & "Attendere il completamento della sincronizzazione Dropbox."
+        Finally
+            If File.Exists(DbTemp) Then File.Delete(DbTemp)
+            If File.Exists(TxtTemp) Then File.Delete(TxtTemp)
+        End Try
+    End Function
 
     Private Sub AvviaCreaMiniature(sender As Object, e As EventArgs)
         If InModifica Then Return
