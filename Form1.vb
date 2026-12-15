@@ -1654,19 +1654,21 @@ Public Class Form1
         End If
 
         Dim TagsSalvataggio As List(Of String) = SeparaTag(TxtTag.Text)
+        Dim TagAnno As String = Convert.ToInt32(RigaCorrente("ANNO")).ToString(System.Globalization.CultureInfo.InvariantCulture)
+        If Not TagsSalvataggio.Contains(TagAnno) Then TagsSalvataggio.Add(TagAnno)
         Dim CellAutomatico As Boolean = ChkCatalogato.Checked AndAlso AppartieneRamoCell(RigaCorrente)
         If CellAutomatico AndAlso Not TagsSalvataggio.Contains("CELL") Then TagsSalvataggio.Add("CELL")
         Dim TagNormalizzati As String = String.Join(";", TagsSalvataggio)
         Dim Esistenti = DizionarioTag()
         Dim Nuovi As New List(Of String)
         For Each T As String In SeparaTag(TagNormalizzati)
-            If Not Esistenti.ContainsKey(T) AndAlso Not (CellAutomatico AndAlso T = "CELL") Then Nuovi.Add(T)
+            If T <> TagAnno AndAlso Not Esistenti.ContainsKey(T) AndAlso Not (CellAutomatico AndAlso T = "CELL") Then Nuovi.Add(T)
         Next
         If Nuovi.Count > 0 AndAlso MessageBox.Show("Creare i nuovi tag?" & Environment.NewLine & String.Join(Environment.NewLine, Nuovi), "Nuovi tag", MessageBoxButtons.YesNo, MessageBoxIcon.Question) <> DialogResult.Yes Then Return
         Dim Riga As DataRow = RigaCorrente
         Dim TagEreditati As New Dictionary(Of Long, String)
         Dim RigheEreditarie As New Dictionary(Of Long, DataRow)
-        If TagsSalvataggio.Count > 0 AndAlso TagNormalizzati <> String.Join(";", SeparaTag(Riga("TAG").ToString())) Then
+        If TagsSalvataggio.Any(Function(T) T <> TagAnno AndAlso Not SeparaTag(Riga("TAG").ToString()).Contains(T)) Then
             Dim Prefisso As String = Riga("FOLDER").ToString().Replace("/"c, "\"c).TrimEnd("\"c) & "\"
             For Each Record As DataRow In ArchivioCompleto.Rows
                 If Record.IsNull("PRESENTE") OrElse Convert.ToInt64(Record("PRESENTE")) = 0 Then Continue For
