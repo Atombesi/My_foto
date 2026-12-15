@@ -153,6 +153,10 @@ Public Class Form1
     Private Sub InizializzaMenu()
         AddHandler Scansione.Click, AddressOf Button1_Click
         AddHandler CreaMiniature.Click, AddressOf AvviaCreaMiniature
+        Dim PubblicaAndroid As New ToolStripMenuItem("Pubblica aggiornamento Android")
+        Dim MenuOperazioni = CreaMiniature.Owner
+        MenuOperazioni.Items.Insert(MenuOperazioni.Items.IndexOf(CreaMiniature) + 1, PubblicaAndroid)
+        AddHandler PubblicaAndroid.Click, AddressOf PreparaPubblicazioneAndroid
         AddHandler VerificaZip.Click, AddressOf AvviaVerificaZip
         AddHandler AllineaDatabase.Click, AddressOf AvviaAllineamento
         AddHandler Esci.Click, Sub() Close()
@@ -289,6 +293,85 @@ Public Class Form1
             FinestraVerificaZip.Show()
         Catch ex As Exception
             MessageBox.Show(ex.Message)
+        End Try
+    End Sub
+
+    Private Async Sub PreparaPubblicazioneAndroid(sender As Object, e As EventArgs)
+        If InModifica Then Return
+        Dim VoceMenu As ToolStripMenuItem = DirectCast(sender, ToolStripMenuItem)
+        VoceMenu.Enabled = False
+        Try
+            If Not Directory.Exists(Gbl_PathArchivio) OrElse Not Directory.Exists(Gbl_PathMiniature) Then
+                Throw New IOException("Verificare i percorsi ARCHIVIO e MINIATURE nel file INI.")
+            End If
+            Dim Tabella As DataTable = CaricaCartelle()
+            Dim DaGenerare As DataTable = Tabella.Clone()
+            Dim Mancanti As Integer = 0
+            Dim Obsoleti As Integer = 0
+            Dim SenzaID As Integer = 0
+            Dim Esito As DialogResult
+            Using Attesa As New Form With {.Text = "Verifica archivio Android", .ClientSize = New Size(420, 90), .StartPosition = FormStartPosition.CenterParent, .ControlBox = False, .FormBorderStyle = FormBorderStyle.FixedDialog}
+                Dim Barra As New ProgressBar With {.Left = 15, .Top = 45, .Width = 390, .Maximum = Math.Max(1, Tabella.Rows.Count)}
+                Dim Stato As New Label With {.Left = 15, .Top = 15, .Width = 390, .Text = "Verifica ZIP in corso..."}
+                Attesa.Controls.AddRange(New Control() {Stato, Barra})
+                Dim Errore As Exception = Nothing
+                AddHandler Attesa.Shown, Async Sub()
+                    Try
+                        Dim Progresso As IProgress(Of Integer) = New Progress(Of Integer)(Sub(N) 
+                            If Not Attesa.IsDisposed Then Barra.Value = Math.Min(N, Barra.Maximum)
+                        End Sub)
+                        Await Task.Run(Sub()
+                            Dim N As Integer = 0
+                            For Each R As DataRow In Tabella.Rows
+                                If R.IsNull("ID_ZIP") Then
+                                    SenzaID += 1
+                                Else
+                                    Dim Nome As String = Convert.ToInt64(R("ID_ZIP")).ToString(Globalization.CultureInfo.InvariantCulture) & ".zip"
+                                    Dim Risultato As Integer = VerificaContenutoZip(Path.Combine(Gbl_PathMiniature, Nome), Path.Combine(Gbl_PathArchivio, R("FOLDER").ToString()))
+                                    If Risultato <> 0 Then
+                                        DaGenerare.ImportRow(R)
+                                        If Risultato = 2 Then
+                                            Mancanti += 1
+                                        Else
+                                            Obsoleti += 1
+                                        End If
+                                    End If
+                                End If
+                                N += 1
+                                If N Mod 10 = 0 Then Progresso.Report(N)
+                            Next
+                        End Sub)
+                    Catch ex As Exception
+                        Errore = ex
+                    Finally
+                        Attesa.Close()
+                    End Try
+                End Sub
+                Attesa.ShowDialog(Me)
+                If Errore IsNot Nothing Then Throw Errore
+            End Using
+            If SenzaID > 0 Then
+                MessageBox.Show("Cartelle senza ID_ZIP: " & SenzaID & ". Allineare il database prima di continuare.")
+                Return
+            End If
+            If DaGenerare.Rows.Count = 0 Then
+                MessageBox.Show("Tutti gli ZIP locali risultano aggiornati.", "Pubblica aggiornamento Android")
+                Return
+            End If
+            Esito = MessageBox.Show("ZIP mancanti: " & Mancanti & Environment.NewLine &
+                                    "ZIP da rigenerare: " & Obsoleti & Environment.NewLine &
+                                    "Procedere con la generazione?", "Pubblica aggiornamento Android",
+                                    MessageBoxButtons.YesNo, MessageBoxIcon.Question)
+            If Esito <> DialogResult.Yes Then Return
+            Using F As New Form_CreaMiniature(DaGenerare, True)
+                F.ShowDialog(Me)
+            End Using
+            AggiornaZipPresenti()
+            ApplicaFiltri(True)
+        Catch ex As Exception
+            MessageBox.Show(ex.Message, "Pubblica aggiornamento Android")
+        Finally
+            VoceMenu.Enabled = True
         End Try
     End Sub
 
