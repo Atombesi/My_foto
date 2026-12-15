@@ -562,10 +562,62 @@ Public Class Form1
             Return
         End If
         Try
-            If MessageBox.Show("Generare gli ZIP in:" & Environment.NewLine & Gbl_PathMiniature &
-                               Environment.NewLine & "Gli ZIP già presenti saranno saltati.", "Crea miniature",
-                               MessageBoxButtons.YesNo, MessageBoxIcon.Question) <> DialogResult.Yes Then Return
-            Using F As New Form_CreaMiniature(CaricaCartelle())
+            Dim Tabella As DataTable = CaricaCartelle()
+            Dim Selezionate As DataTable = Tabella.Clone()
+            Dim Rigenera As Boolean
+            Dim Dimensione As Integer
+            Dim FileINI As String = Path.Combine(Gbl_app_path, "My_foto.ini")
+            Dim DimensioneINI As Integer
+            If Not Integer.TryParse(ReadINIString(FileINI, "MINIATURE", "SIZE", "200"), DimensioneINI) OrElse DimensioneINI < 1 OrElse DimensioneINI > 4096 Then
+                Throw New IOException("Parametro MINIATURE SIZE non valido nel file INI.")
+            End If
+            Using F As New Form With {.Text = "Crea miniature", .ClientSize = New Size(570, 300), .StartPosition = FormStartPosition.CenterParent, .FormBorderStyle = FormBorderStyle.FixedDialog, .MaximizeBox = False, .MinimizeBox = False}
+                Dim Tutto As New RadioButton With {.Text = "Intero archivio"}
+                Dim Singolo As New RadioButton With {.Text = "Singolo anno", .Checked = True}
+                Dim Anno As New ComboBox With {.DropDownStyle = ComboBoxStyle.DropDownList}
+                Dim Anni As New SortedSet(Of Integer)(Comparer(Of Integer).Create(Function(A, B) B.CompareTo(A)))
+                For Each R As DataRow In Tabella.Rows
+                    Anni.Add(Convert.ToInt32(R("ANNO")))
+                Next
+                For Each A As Integer In Anni
+                    Anno.Items.Add(A)
+                Next
+                If Anno.Items.Count > 0 Then
+                    Anno.SelectedIndex = 0
+                Else
+                    Tutto.Checked = True
+                    Anno.Enabled = False
+                End If
+                Tutto.SetBounds(15, 15, 180, 28)
+                Singolo.SetBounds(15, 48, 180, 28)
+                Anno.SetBounds(200, 48, 100, 28)
+                AddHandler Singolo.CheckedChanged, Sub() Anno.Enabled = Singolo.Checked
+                Dim Forza As New CheckBox With {.Text = "Rigenera anche gli ZIP già esistenti"}
+                Forza.SetBounds(15, 88, 520, 28)
+                Dim Etichetta As New Label With {.Text = "Risoluzione INI: " & DimensioneINI & " px (lato lungo)"}
+                Etichetta.SetBounds(15, 125, 530, 24)
+                Dim EtichettaDim As New Label With {.Text = "Risoluzione per questa operazione (px):"}
+                EtichettaDim.SetBounds(15, 155, 330, 25)
+                Dim Valore As New NumericUpDown With {.Minimum = 1, .Maximum = 4096, .Value = DimensioneINI}
+                Valore.SetBounds(350, 152, 100, 28)
+                Dim Info As New Label With {.Text = "Qualità JPEG: " & Gbl_MiniatureQuality & "% - Il file INI non sarà modificato."}
+                Info.SetBounds(15, 190, 540, 25)
+                Dim Avvia As New Button With {.Text = "Avvia", .DialogResult = DialogResult.OK}
+                Avvia.SetBounds(330, 250, 105, 32)
+                Dim Annulla As New Button With {.Text = "Annulla", .DialogResult = DialogResult.Cancel}
+                Annulla.SetBounds(445, 250, 105, 32)
+                F.Controls.AddRange(New Control() {Tutto, Singolo, Anno, Forza, Etichetta, EtichettaDim, Valore, Info, Avvia, Annulla})
+                F.AcceptButton = Avvia
+                F.CancelButton = Annulla
+                If F.ShowDialog(Me) <> DialogResult.OK Then Return
+                Rigenera = Forza.Checked
+                Dimensione = CInt(Valore.Value)
+                For Each R As DataRow In Tabella.Rows
+                    If Tutto.Checked OrElse Convert.ToInt32(R("ANNO")) = Convert.ToInt32(Anno.SelectedItem) Then Selezionate.ImportRow(R)
+                Next
+            End Using
+            If Selezionate.Rows.Count = 0 Then Return
+            Using F As New Form_CreaMiniature(Selezionate, Rigenera, Dimensione)
                 F.ShowDialog(Me)
             End Using
             AggiornaZipPresenti()
