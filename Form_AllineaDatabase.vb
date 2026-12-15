@@ -23,6 +23,11 @@ Public Class Form_AllineaDatabase
     Public Property ModificheApplicate As Boolean
     Public Property ProntoPerPubblicazione As Boolean
     Private ReadOnly PerPubblicazione As Boolean
+    Public ReadOnly Property AnnoPubblicazione As Integer
+        Get
+            Return AnnoAnalizzato
+        End Get
+    End Property
 
     Public Sub New(AnnoIniziale As Integer, Optional Pubblicazione As Boolean = False)
         PerPubblicazione = Pubblicazione
@@ -87,10 +92,10 @@ Public Class Form_AllineaDatabase
         End If
         Stato.Text = "Anteprima in sola lettura. Nessuna modifica al database."
         If PerPubblicazione Then
-            Tutto.Checked = True
-            Singolo.Checked = False
-            Anno.Enabled = False
-            AddHandler Shown, Sub() Avvia(Me, EventArgs.Empty)
+            Text = "Pubblica aggiornamento Android - allineamento"
+            SoloCell.Visible = False
+            If Anno.Items.Count = 0 Then Tutto.Checked = True
+            Stato.Text = "Selezionare un anno oppure l'intero archivio, quindi premere Analizza archivio."
         End If
     End Sub
 
@@ -151,9 +156,9 @@ Public Class Form_AllineaDatabase
             Occupato = False
             Analizza.Enabled = True
             Chiudi.Enabled = True
-            Tutto.Enabled = Not PerPubblicazione
-            Singolo.Enabled = Not PerPubblicazione
-            Anno.Enabled = Not PerPubblicazione AndAlso Singolo.Checked
+            Tutto.Enabled = True
+            Singolo.Enabled = True
+            Anno.Enabled = Singolo.Checked
             SoloCell.Enabled = Not PerPubblicazione
             If PerPubblicazione AndAlso ProntoPerPubblicazione Then Close()
         End Try
@@ -195,7 +200,8 @@ Public Class Form_AllineaDatabase
             Tutto.Enabled = True
             Singolo.Enabled = True
             Anno.Enabled = Singolo.Checked
-            SoloCell.Enabled = True
+            SoloCell.Enabled = Not PerPubblicazione
+            If PerPubblicazione AndAlso ProntoPerPubblicazione Then Close()
         End Try
     End Sub
 
