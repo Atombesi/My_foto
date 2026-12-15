@@ -871,8 +871,10 @@ Public Class Form1
         ' 0 = corrispondente; 1 = diverso o non verificabile; 2 = assente.
         If Not File.Exists(PercorsoZip) Then Return 2
         Try
+            Dim DataZip As DateTime = File.GetLastWriteTimeUtc(PercorsoZip)
             Dim Attesi As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase)
             For Each Nome As String In ElencoFotoPerZip(PercorsoOriginali)
+                If File.GetLastWriteTimeUtc(Nome) > DataZip Then Return 1
                 Attesi.Add(Path.GetFileName(Nome) & ".jpg")
             Next
             Using Zip As System.IO.Compression.ZipArchive = System.IO.Compression.ZipFile.OpenRead(PercorsoZip)
