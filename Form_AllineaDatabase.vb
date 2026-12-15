@@ -23,6 +23,12 @@ Public Class Form_AllineaDatabase
     Public Property ModificheApplicate As Boolean
     Public Property ProntoPerPubblicazione As Boolean
     Private ReadOnly PerPubblicazione As Boolean
+    Private ReadOnly CopiaZip As New CheckBox With {.Text = "Copia ZIP su Dropbox", .Checked = False}
+    Public ReadOnly Property CopiaZipPubblicazione As Boolean
+        Get
+            Return PerPubblicazione AndAlso AnnoAnalizzato <> 0 AndAlso CopiaZip.Checked
+        End Get
+    End Property
     Public ReadOnly Property AnnoPubblicazione As Integer
         Get
             Return AnnoAnalizzato
@@ -95,6 +101,12 @@ Public Class Form_AllineaDatabase
             Text = "Pubblica aggiornamento Android - allineamento"
             Analizza.Text = "Pubblica"
             SoloCell.Visible = False
+            CopiaZip.SetBounds(405, 12, 170, 28)
+            Controls.Add(CopiaZip)
+            AddHandler Singolo.CheckedChanged, Sub()
+                CopiaZip.Enabled = Singolo.Checked
+                If Not Singolo.Checked Then CopiaZip.Checked = False
+            End Sub
             If Anno.Items.Count = 0 Then Tutto.Checked = True
             Stato.Text = "Selezionare un anno oppure l'intero archivio, quindi premere Pubblica."
         End If
@@ -116,6 +128,7 @@ Public Class Form_AllineaDatabase
         Singolo.Enabled = False
         Anno.Enabled = False
         SoloCell.Enabled = False
+        CopiaZip.Enabled = False
         Anteprima = Nothing
         Applica.Enabled = False
         Griglia.Rows.Clear()
@@ -161,6 +174,7 @@ Public Class Form_AllineaDatabase
             Singolo.Enabled = True
             Anno.Enabled = Singolo.Checked
             SoloCell.Enabled = Not PerPubblicazione
+            CopiaZip.Enabled = PerPubblicazione AndAlso Singolo.Checked
             If PerPubblicazione AndAlso ProntoPerPubblicazione Then Close()
         End Try
     End Sub
@@ -183,6 +197,7 @@ Public Class Form_AllineaDatabase
         Singolo.Enabled = False
         Anno.Enabled = False
         SoloCell.Enabled = False
+        CopiaZip.Enabled = False
         Try
             Dim Avvisi As New List(Of String)
             Dim N As Integer = Await Task.Run(Function() SalvaDifferenze(Avvisi))
@@ -202,6 +217,7 @@ Public Class Form_AllineaDatabase
             Singolo.Enabled = True
             Anno.Enabled = Singolo.Checked
             SoloCell.Enabled = Not PerPubblicazione
+            CopiaZip.Enabled = PerPubblicazione AndAlso Singolo.Checked
             If PerPubblicazione AndAlso ProntoPerPubblicazione Then Close()
         End Try
     End Sub
