@@ -124,7 +124,7 @@ Public Class Form_AllineaDatabase
                 End Select
             Next
             Dim Riepilogo As New List(Of String)
-            For Each Tipo As String In {"Nuova", "Non più presente", "Modificata", "Ripristinata", "Invariata", "Già assente"}
+            For Each Tipo As String In {"Nuova", "Non più presente", "Modificata", "Ripristinata", "Invariata", "Già assente", "Tag anno mancante"}
                 Dim N As Integer = 0
                 Contatori.TryGetValue(Tipo, N)
                 Riepilogo.Add(Tipo & ": " & N.ToString())
@@ -237,7 +237,7 @@ Public Class Form_AllineaDatabase
                                 Dim Parti As String() = Folder.Split(New Char() {"\"c, "/"c}, StringSplitOptions.RemoveEmptyEntries)
                                 Dim Origine As String = If(Parti.Length >= 2 AndAlso String.Equals(Parti(1), "CELL", StringComparison.OrdinalIgnoreCase), "CELL", "")
                                 UltimoZip += 1
-                                Q.CommandText = "INSERT INTO MAIN (ANNO,FOLDER,TITOLO,TOT_FOTO,ORIGINE,ULTIMA_SCANSIONE,PRESENTE,CATALOGATO,ID_ZIP) VALUES (@anno,@folder,@titolo,@foto,@origine,@data,1,0,@zip)"
+                                Q.CommandText = "INSERT INTO MAIN (ANNO,FOLDER,TITOLO,TOT_FOTO,ORIGINE,ULTIMA_SCANSIONE,PRESENTE,CATALOGATO,ID_ZIP,TAG) VALUES (@anno,@folder,@titolo,@foto,@origine,@data,1,0,@zip,CAST(@anno AS TEXT))"
                                 Q.Parameters.AddWithValue("@anno", Integer.Parse(Parti(0)))
                                 Q.Parameters.AddWithValue("@titolo", Path.GetFileName(Folder))
                                 Q.Parameters.AddWithValue("@foto", Integer.Parse(R("Dopo").ToString()))
@@ -254,8 +254,10 @@ Public Class Form_AllineaDatabase
                                 Q.CommandText = "DELETE FROM PICTURES WHERE ID_FOLDER IN (SELECT ID FROM MAIN" & Condizione & ")"
                                 Q.ExecuteNonQuery()
                                 Q.CommandText = "DELETE FROM MAIN" & Condizione
+                            Case "Tag anno mancante"
+                                Q.CommandText = "UPDATE MAIN SET TAG=CASE WHEN TRIM(COALESCE(TAG,''))='' THEN CAST(ANNO AS TEXT) ELSE RTRIM(TRIM(TAG),';') || ';' || CAST(ANNO AS TEXT) END WHERE FOLDER=@folder AND INSTR(';' || COALESCE(TAG,'') || ';', ';' || CAST(ANNO AS TEXT) || ';')=0"
                             Case "Modificata", "Ripristinata"
-                                Q.CommandText = "UPDATE MAIN SET PRESENTE=1,TOT_FOTO=@foto,ULTIMA_SCANSIONE=@data WHERE FOLDER=@folder AND COALESCE(TOT_FOTO,0)=@prima AND COALESCE(PRESENTE,1)=@presente"
+                                Q.CommandText = "UPDATE MAIN SET PRESENTE=1,TOT_FOTO=@foto,ULTIMA_SCANSIONE=@data,TAG=CASE WHEN INSTR(';' || COALESCE(TAG,'') || ';', ';' || CAST(ANNO AS TEXT) || ';')>0 THEN TAG WHEN TRIM(COALESCE(TAG,''))='' THEN CAST(ANNO AS TEXT) ELSE RTRIM(TRIM(TAG),';') || ';' || CAST(ANNO AS TEXT) END WHERE FOLDER=@folder AND COALESCE(TOT_FOTO,0)=@prima AND COALESCE(PRESENTE,1)=@presente"
                                 Q.Parameters.AddWithValue("@foto", Integer.Parse(R("Dopo").ToString()))
                                 Q.Parameters.AddWithValue("@prima", Integer.Parse(R("Prima").ToString()))
                                 Q.Parameters.AddWithValue("@presente", If(Tipo = "Ripristinata", 0, 1))
@@ -327,7 +329,7 @@ Public Class Form_AllineaDatabase
             Dim Presente As Boolean = R.IsNull("PRESENTE") OrElse Convert.ToInt32(R("PRESENTE")) <> 0
             Dim Dopo As Integer
             If Disco.TryGetValue(Folder, Dopo) Then
-                Esito.Rows.Add(If(Not Presente, "Ripristinata", If(Prima <> Dopo, "Modificata", "Invariata")), Folder, Prima.ToString(), Dopo.ToString())
+                Esito.Rows.Add(If(Not Presente, "Ripristinata", If(Prima <> Dopo, "Modificata", If((";" & R("TAG").ToString() & ";").Contains(";" & R("ANNO").ToString() & ";"), "Invariata", "Tag anno mancante"))), Folder, Prima.ToString(), Dopo.ToString())
                 Disco.Remove(Folder)
             Else
                 Esito.Rows.Add(If(Presente, "Non più presente", "Già assente"), Folder, Prima.ToString(), "")
