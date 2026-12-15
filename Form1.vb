@@ -317,7 +317,7 @@ Public Class Form1
             Dim Mancanti As Integer = 0
             Dim Obsoleti As Integer = 0
             Dim SenzaID As Integer = 0
-            Dim Esito As DialogResult
+            Dim StatiZip As New List(Of Integer)
             Using Attesa As New Form With {.Text = "Verifica archivio Android", .ClientSize = New Size(420, 90), .StartPosition = FormStartPosition.CenterParent, .ControlBox = False, .FormBorderStyle = FormBorderStyle.FixedDialog}
                 Dim Barra As New ProgressBar With {.Left = 15, .Top = 45, .Width = 390, .Maximum = Math.Max(1, Tabella.Rows.Count)}
                 Dim Stato As New Label With {.Left = 15, .Top = 15, .Width = 390, .Text = "Verifica ZIP in corso..."}
@@ -338,6 +338,7 @@ Public Class Form1
                                     Dim Risultato As Integer = VerificaContenutoZip(Path.Combine(Gbl_PathMiniature, Nome), Path.Combine(Gbl_PathArchivio, R("FOLDER").ToString()))
                                     If Risultato <> 0 Then
                                         DaGenerare.ImportRow(R)
+                                        StatiZip.Add(Risultato)
                                         If Risultato = 2 Then
                                             Mancanti += 1
                                         Else
@@ -366,16 +367,66 @@ Public Class Form1
                 MessageBox.Show("Tutti gli ZIP locali risultano aggiornati.", "Pubblica aggiornamento Android")
                 Return
             End If
-            Esito = MessageBox.Show("ZIP mancanti: " & Mancanti & Environment.NewLine &
-                                    "ZIP da rigenerare: " & Obsoleti & Environment.NewLine &
-                                    "Procedere con la generazione?", "Pubblica aggiornamento Android",
-                                    MessageBoxButtons.YesNo, MessageBoxIcon.Question)
-            If Esito <> DialogResult.Yes Then Return
-            Using F As New Form_CreaMiniature(DaGenerare, True)
-                F.ShowDialog(Me)
+            Dim Selezionati As DataTable = DaGenerare.Clone()
+            Using F As New Form With {.Text = "Verifica ZIP locali", .ClientSize = New Size(920, 480), .MinimumSize = New Size(800, 350), .StartPosition = FormStartPosition.CenterParent}
+                Dim Riepilogo As New Label With {.Text = "ZIP mancanti: " & Mancanti & "   |   ZIP da rigenerare: " & Obsoleti, .Dock = DockStyle.Top, .Height = 32}
+                Dim Griglia As New DataGridView With {.Dock = DockStyle.Fill, .AllowUserToAddRows = False, .AllowUserToDeleteRows = False, .RowHeadersVisible = False, .AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill}
+                Griglia.Columns.Add(New DataGridViewCheckBoxColumn With {.Name = "Sel", .HeaderText = "Sel.", .FillWeight = 8})
+                Griglia.Columns.Add(New DataGridViewTextBoxColumn With {.HeaderText = "ZIP", .ReadOnly = True, .FillWeight = 15})
+                Griglia.Columns.Add(New DataGridViewTextBoxColumn With {.HeaderText = "Cartella", .ReadOnly = True, .FillWeight = 52})
+                Griglia.Columns.Add(New DataGridViewTextBoxColumn With {.HeaderText = "Stato", .ReadOnly = True, .FillWeight = 25})
+                For N As Integer = 0 To DaGenerare.Rows.Count - 1
+                    Dim R As DataRow = DaGenerare.Rows(N)
+                    Dim Indice As Integer = Griglia.Rows.Add(True, R("ID_ZIP").ToString() & ".zip", R("FOLDER").ToString(), If(StatiZip(N) = 2, "Mancante", "Non aggiornato / non verificabile"))
+                    Griglia.Rows(Indice).Tag = R
+                Next
+                Dim Pulsanti As New FlowLayoutPanel With {.Dock = DockStyle.Bottom, .Height = 80, .WrapContents = True}
+                Dim Tutti As New Button With {.Text = "Seleziona tutto", .AutoSize = True}
+                Dim Nessuno As New Button With {.Text = "Deseleziona tutto", .AutoSize = True}
+                Dim Genera As New Button With {.Text = "Rigenera selezionati", .AutoSize = True}
+                Dim Salta As New Button With {.Text = "Prosegui senza rigenerare", .AutoSize = True}
+                Dim Annulla As New Button With {.Text = "Annulla pubblicazione", .AutoSize = True, .DialogResult = DialogResult.Cancel}
+                AddHandler Tutti.Click, Sub()
+                    Griglia.EndEdit()
+                    For Each Riga As DataGridViewRow In Griglia.Rows
+                        Riga.Cells(0).Value = True
+                    Next
+                End Sub
+                AddHandler Nessuno.Click, Sub()
+                    Griglia.EndEdit()
+                    For Each Riga As DataGridViewRow In Griglia.Rows
+                        Riga.Cells(0).Value = False
+                    Next
+                End Sub
+                AddHandler Genera.Click, Sub()
+                    Griglia.EndEdit()
+                    For Each Riga As DataGridViewRow In Griglia.Rows
+                        If Convert.ToBoolean(Riga.Cells(0).Value) Then Selezionati.ImportRow(DirectCast(Riga.Tag, DataRow))
+                    Next
+                    F.DialogResult = DialogResult.OK
+                End Sub
+                AddHandler Salta.Click, Sub() F.DialogResult = DialogResult.OK
+                Pulsanti.Controls.AddRange(New Control() {Tutti, Nessuno, Genera, Salta, Annulla})
+                F.Controls.Add(Griglia)
+                F.Controls.Add(Riepilogo)
+                F.Controls.Add(Pulsanti)
+                F.CancelButton = Annulla
+                If F.ShowDialog(Me) <> DialogResult.OK Then Return
             End Using
-            AggiornaZipPresenti()
-            ApplicaFiltri(True)
+            If Selezionati.Rows.Count > 0 Then
+                Using F As New Form_CreaMiniature(Selezionati, True)
+                    F.ShowDialog(Me)
+                End Using
+                AggiornaZipPresenti()
+                ApplicaFiltri(True)
+            End If
+            Dim Residui As New List(Of String)
+            For Each R As DataRow In DaGenerare.Rows
+                Dim Nome As String = Convert.ToInt64(R("ID_ZIP")).ToString(Globalization.CultureInfo.InvariantCulture) & ".zip"
+                Dim Risultato As Integer = VerificaContenutoZip(Path.Combine(Gbl_PathMiniature, Nome), Path.Combine(Gbl_PathArchivio, R("FOLDER").ToString()))
+                If Risultato <> 0 Then Residui.Add(Nome & " - " & R("FOLDER").ToString() & If(Risultato = 2, " (mancante)", " (non aggiornato / non verificabile)"))
+            Next
+            MessageBox.Show(If(Residui.Count = 0, "Tutti gli ZIP locali risultano aggiornati.", "ZIP ancora da aggiornare: " & Residui.Count & Environment.NewLine & String.Join(Environment.NewLine, Residui)), "Riepilogo verifica ZIP")
         Catch ex As Exception
             MessageBox.Show(ex.Message, "Pubblica aggiornamento Android")
         Finally
