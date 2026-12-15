@@ -304,6 +304,14 @@ Public Class Form1
             If Not Directory.Exists(Gbl_PathArchivio) OrElse Not Directory.Exists(Gbl_PathMiniature) Then
                 Throw New IOException("Verificare i percorsi ARCHIVIO e MINIATURE nel file INI.")
             End If
+            Using F As New Form_AllineaDatabase(0, True)
+                F.ShowDialog(Me)
+                If F.ModificheApplicate Then
+                    AggiornaDimensioneArchivio()
+                    CaricaElenco()
+                End If
+                If Not F.ProntoPerPubblicazione Then Return
+            End Using
             Dim Tabella As DataTable = CaricaCartelle()
             Dim DaGenerare As DataTable = Tabella.Clone()
             Dim Mancanti As Integer = 0
