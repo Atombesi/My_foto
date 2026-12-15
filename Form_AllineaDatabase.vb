@@ -21,8 +21,11 @@ Public Class Form_AllineaDatabase
     Private AnnoAnalizzato As Integer
     Private CellAnalizzato As Boolean
     Public Property ModificheApplicate As Boolean
+    Public Property ProntoPerPubblicazione As Boolean
+    Private ReadOnly PerPubblicazione As Boolean
 
-    Public Sub New(AnnoIniziale As Integer)
+    Public Sub New(AnnoIniziale As Integer, Optional Pubblicazione As Boolean = False)
+        PerPubblicazione = Pubblicazione
         Archivio = Gbl_PathArchivio
         Text = "Allineamento database - anteprima"
         ClientSize = New Size(1000, 620)
@@ -83,6 +86,12 @@ Public Class Form_AllineaDatabase
             Anno.SelectedIndex = 0
         End If
         Stato.Text = "Anteprima in sola lettura. Nessuna modifica al database."
+        If PerPubblicazione Then
+            Tutto.Checked = True
+            Singolo.Checked = False
+            Anno.Enabled = False
+            AddHandler Shown, Sub() Avvia(Me, EventArgs.Empty)
+        End If
     End Sub
 
     Protected Overrides Sub OnFormClosing(e As FormClosingEventArgs)
@@ -134,6 +143,7 @@ Public Class Form_AllineaDatabase
             AnnoAnalizzato = AnnoScelto
             CellAnalizzato = Cell
             Applica.Enabled = Griglia.Rows.Count > 0
+            If PerPubblicazione AndAlso Griglia.Rows.Count = 0 Then ProntoPerPubblicazione = True
         Catch ex As Exception
             Griglia.Rows.Clear()
             Stato.Text = "Analisi non completata: " & ex.Message
@@ -141,10 +151,11 @@ Public Class Form_AllineaDatabase
             Occupato = False
             Analizza.Enabled = True
             Chiudi.Enabled = True
-            Tutto.Enabled = True
-            Singolo.Enabled = True
-            Anno.Enabled = Singolo.Checked
-            SoloCell.Enabled = True
+            Tutto.Enabled = Not PerPubblicazione
+            Singolo.Enabled = Not PerPubblicazione
+            Anno.Enabled = Not PerPubblicazione AndAlso Singolo.Checked
+            SoloCell.Enabled = Not PerPubblicazione
+            If PerPubblicazione AndAlso ProntoPerPubblicazione Then Close()
         End Try
     End Sub
 
@@ -173,6 +184,7 @@ Public Class Form_AllineaDatabase
             Griglia.Rows.Clear()
             Stato.Text = "Allineamento completato. Record modificati: " & N.ToString()
             If Avvisi.Count > 0 Then MessageBox.Show("Database aggiornato. ZIP non eliminati:" & Environment.NewLine & String.Join(Environment.NewLine, Avvisi))
+            If PerPubblicazione AndAlso Avvisi.Count = 0 Then ProntoPerPubblicazione = True
         Catch ex As Exception
             Stato.Text = "Allineamento non eseguito: " & ex.Message
         Finally
