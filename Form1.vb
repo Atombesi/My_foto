@@ -1223,7 +1223,7 @@ Public Class Form1
             .ColorDepth = ColorDepth.Depth32Bit
         }
         For Each Cell As Boolean In New Boolean() {False, True}
-            For Each Stato As String In New String() {"NON_CATALOGATA", "PARZIALE", "COMPLETA"}
+            For Each Stato As String In New String() {"NON_CATALOGATA", "PARZIALE", "COMPLETA", "COMPLETA_SENZA_IMMAGINI"}
                 For Each ZipMancante As Boolean In New Boolean() {False, True}
                     Dim Chiave As String = If(Cell, "CELL_", "") & Stato & If(ZipMancante, "_ZIP_MANCANTE", "")
                     Dim Immagine As New Bitmap(24, 16)
@@ -1236,8 +1236,9 @@ Public Class Form1
                                 G.DrawLine(P, 3, 11, 5, 11)
                             End Using
                         End If
-                        If Stato = "COMPLETA" Then
-                            Using P As New Pen(Color.FromArgb(39, 155, 72), 2.2F)
+                        If Stato = "COMPLETA" OrElse Stato = "COMPLETA_SENZA_IMMAGINI" Then
+                            Dim ColoreSpunta As Color = If(Stato = "COMPLETA", Color.FromArgb(39, 155, 72), Color.FromArgb(36, 117, 208))
+                            Using P As New Pen(ColoreSpunta, 2.2F)
                                 G.DrawLines(P, New Point() {New Point(10, 8), New Point(13, 11), New Point(19, 4)})
                             End Using
                         ElseIf Stato = "PARZIALE" Then
@@ -1290,6 +1291,7 @@ Public Class Form1
             TrvCartelle.Nodes.Clear()
             Dim Totali As New Dictionary(Of String, Integer)(StringComparer.OrdinalIgnoreCase)
             Dim Fatte As New Dictionary(Of String, Integer)(StringComparer.OrdinalIgnoreCase)
+            Dim ConImmagini As New Dictionary(Of String, Integer)(StringComparer.OrdinalIgnoreCase)
             For Each Riga As DataRow In ArchivioCompleto.Rows
                 If Not Riga.IsNull("PRESENTE") AndAlso Convert.ToInt64(Riga("PRESENTE")) = 0 Then Continue For
                 Dim Parti = PercorsoAlbero(Riga).Split("\"c)
@@ -1299,9 +1301,13 @@ Public Class Form1
                     If Not Totali.ContainsKey(Chiave) Then
                         Totali.Add(Chiave, 0)
                         Fatte.Add(Chiave, 0)
+                        ConImmagini.Add(Chiave, 0)
                     End If
                     Totali(Chiave) += 1
-                    If Not Riga.IsNull("CATALOGATO") AndAlso Convert.ToInt64(Riga("CATALOGATO")) = 1 Then Fatte(Chiave) += 1
+                    If Not Riga.IsNull("CATALOGATO") AndAlso Convert.ToInt64(Riga("CATALOGATO")) = 1 Then
+                        Fatte(Chiave) += 1
+                        If Not String.IsNullOrWhiteSpace(Riga("PICTURES").ToString()) Then ConImmagini(Chiave) += 1
+                    End If
                 Next
             Next
             Dim Anni As New Dictionary(Of Integer, TreeNode)
@@ -1351,7 +1357,7 @@ Public Class Form1
                 Dim Icona As String = "NON_CATALOGATA"
                 If Totali.ContainsKey(Chiave) Then
                     If Fatte(Chiave) = Totali(Chiave) Then
-                        Icona = "COMPLETA"
+                        Icona = If(ConImmagini(Chiave) = Totali(Chiave), "COMPLETA", "COMPLETA_SENZA_IMMAGINI")
                     ElseIf Fatte(Chiave) > 0 Then
                         Icona = "PARZIALE"
                     End If
@@ -1985,7 +1991,8 @@ Public Class Form1
         Dim Riga As DataRow = RigaCorrente
         Dim TagEreditati As New Dictionary(Of Long, String)
         Dim RigheEreditarie As New Dictionary(Of Long, DataRow)
-        If TagsSalvataggio.Any(Function(T) T <> TagAnno AndAlso Not SeparaTag(Riga("TAG").ToString()).Contains(T)) Then
+        Dim RadiceAnno As Boolean = String.Equals(PercorsoAlbero(Riga), TagAnno, StringComparison.OrdinalIgnoreCase)
+        If Not RadiceAnno AndAlso TagsSalvataggio.Any(Function(T) T <> TagAnno AndAlso Not SeparaTag(Riga("TAG").ToString()).Contains(T)) Then
             Dim Prefisso As String = Riga("FOLDER").ToString().Replace("/"c, "\"c).TrimEnd("\"c) & "\"
             For Each Record As DataRow In ArchivioCompleto.Rows
                 If Record.IsNull("PRESENTE") OrElse Convert.ToInt64(Record("PRESENTE")) = 0 Then Continue For
