@@ -296,45 +296,22 @@ Public Class Form1
         End Try
     End Sub
 
-    Private Async Sub PreparaPubblicazioneAndroid(sender As Object, e As EventArgs)
-        If InModifica Then Return
-        Dim VoceMenu As ToolStripMenuItem = DirectCast(sender, ToolStripMenuItem)
-        VoceMenu.Enabled = False
-        Try
-            If Not Directory.Exists(Gbl_PathArchivio) OrElse Not Directory.Exists(Gbl_PathMiniature) Then
-                Throw New IOException("Verificare i percorsi ARCHIVIO e MINIATURE nel file INI.")
-            End If
-            Dim Dropbox As String = ReadINIString(Path.Combine(Gbl_app_path, "My_foto.ini"), "ANDROID", "PATH_DROPBOX", "")
-            If String.IsNullOrWhiteSpace(Dropbox) OrElse Not Directory.Exists(Dropbox) Then
-                Throw New IOException("Configurare [ANDROID] PATH_DROPBOX nel file My_foto.ini.")
-            End If
-            Dim AnnoPubblicazione As Integer
-            Dim CopiaZip As Boolean
-            Using F As New Form_AllineaDatabase(0, True)
-                F.ShowDialog(Me)
-                If F.ModificheApplicate Then
-                    AggiornaDimensioneArchivio()
-                    CaricaElenco()
-                End If
-                If Not F.ProntoPerPubblicazione Then Return
-                AnnoPubblicazione = F.AnnoPubblicazione
-                CopiaZip = F.CopiaZipPubblicazione
-            End Using
-            Dim Tabella As DataTable = CaricaCartelle()
-            If AnnoPubblicazione <> 0 Then
-                Dim Filtrata As DataTable = Tabella.Clone()
-                For Each R As DataRow In Tabella.Rows
-                    If Convert.ToInt32(R("ANNO")) = AnnoPubblicazione Then Filtrata.ImportRow(R)
+    Private Function AggiornaZipLocali(AnnoScansione As Integer, Pubblicazione As Boolean, ByRef Tabella As DataTable) As Boolean
+            Dim Dati As DataTable = CaricaCartelle()
+            If AnnoScansione <> 0 Then
+                Dim Filtrata As DataTable = Dati.Clone()
+                For Each R As DataRow In Dati.Rows
+                    If Convert.ToInt32(R("ANNO")) = AnnoScansione Then Filtrata.ImportRow(R)
                 Next
-                Tabella = Filtrata
+                Dati = Filtrata
             End If
-            Dim DaGenerare As DataTable = Tabella.Clone()
+            Dim DaGenerare As DataTable = Dati.Clone()
             Dim Mancanti As Integer = 0
             Dim Obsoleti As Integer = 0
             Dim SenzaID As Integer = 0
             Dim StatiZip As New List(Of Integer)
-            Using Attesa As New Form With {.Text = "Verifica archivio Android", .ClientSize = New Size(420, 90), .StartPosition = FormStartPosition.CenterParent, .ControlBox = False, .FormBorderStyle = FormBorderStyle.FixedDialog}
-                Dim Barra As New ProgressBar With {.Left = 15, .Top = 45, .Width = 390, .Maximum = Math.Max(1, Tabella.Rows.Count)}
+            Using Attesa As New Form With {.Text = "Verifica ZIP locali", .ClientSize = New Size(420, 90), .StartPosition = FormStartPosition.CenterParent, .ControlBox = False, .FormBorderStyle = FormBorderStyle.FixedDialog}
+                Dim Barra As New ProgressBar With {.Left = 15, .Top = 45, .Width = 390, .Maximum = Math.Max(1, Dati.Rows.Count)}
                 Dim Stato As New Label With {.Left = 15, .Top = 15, .Width = 390, .Text = "Verifica ZIP in corso..."}
                 Attesa.Controls.AddRange(New Control() {Stato, Barra})
                 Dim Errore As Exception = Nothing
@@ -345,7 +322,7 @@ Public Class Form1
                         End Sub)
                         Await Task.Run(Sub()
                             Dim N As Integer = 0
-                            For Each R As DataRow In Tabella.Rows
+                            For Each R As DataRow In Dati.Rows
                                 If R.IsNull("ID_ZIP") Then
                                     SenzaID += 1
                                 Else
@@ -376,8 +353,8 @@ Public Class Form1
             End Using
             If SenzaID > 0 Then
                 MessageBox.Show("Cartelle senza ID_ZIP: " & SenzaID & ". Allineare il database prima di continuare.")
-                Return
-            End If
+                Return False
+            End IfEnd If
             Dim Selezionati As DataTable = DaGenerare.Clone()
             If DaGenerare.Rows.Count > 0 Then
             Using F As New Form With {.Text = "Verifica ZIP locali", .ClientSize = New Size(920, 480), .MinimumSize = New Size(800, 350), .StartPosition = FormStartPosition.CenterParent}
@@ -397,7 +374,7 @@ Public Class Form1
                 Dim Nessuno As New Button With {.Text = "Deseleziona tutto", .AutoSize = True}
                 Dim Genera As New Button With {.Text = "Rigenera selezionati", .AutoSize = True}
                 Dim Salta As New Button With {.Text = "Prosegui senza rigenerare", .AutoSize = True}
-                Dim Annulla As New Button With {.Text = "Annulla pubblicazione", .AutoSize = True, .DialogResult = DialogResult.Cancel}
+                Dim Annulla As New Button With {.Text = "Annulla", .AutoSize = True, .DialogResult = DialogResult.Cancel}
                 AddHandler Tutti.Click, Sub()
                     Griglia.EndEdit()
                     For Each Riga As DataGridViewRow In Griglia.Rows
@@ -423,7 +400,7 @@ Public Class Form1
                 F.Controls.Add(Riepilogo)
                 F.Controls.Add(Pulsanti)
                 F.CancelButton = Annulla
-                If F.ShowDialog(Me) <> DialogResult.OK Then Return
+                If F.ShowDialog(Me) <> DialogResult.OK Then Return False
             End Using
             End If
             If Selezionati.Rows.Count > 0 Then
@@ -440,8 +417,42 @@ Public Class Form1
                 If Risultato <> 0 Then Residui.Add(Nome & " - " & R("FOLDER").ToString() & If(Risultato = 2, " (mancante)", " (non aggiornato / non verificabile)"))
             Next
             If Residui.Count > 0 Then
-                If MessageBox.Show("ZIP ancora da aggiornare: " & Residui.Count & Environment.NewLine & String.Join(Environment.NewLine, Residui) & Environment.NewLine & "Pubblicare comunque?", "Riepilogo verifica ZIP", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) <> DialogResult.Yes Then Return
+                If Not Pubblicazione Then
+                    MessageBox.Show("ZIP ancora da aggiornare: " & Residui.Count & Environment.NewLine & String.Join(Environment.NewLine, Residui), "Riepilogo verifica ZIP", MessageBoxButtons.OK, MessageBoxIcon.Warning)
+                    Return False
+                End If
+                If MessageBox.Show("ZIP ancora da aggiornare: " & Residui.Count & Environment.NewLine & String.Join(Environment.NewLine, Residui) & Environment.NewLine & "Pubblicare comunque?", "Riepilogo verifica ZIP", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) <> DialogResult.Yes Then Return False
             End If
+            Tabella = Dati
+            Return True
+    End Function
+
+    Private Async Sub PreparaPubblicazioneAndroid(sender As Object, e As EventArgs)
+        If InModifica Then Return
+        Dim VoceMenu As ToolStripMenuItem = DirectCast(sender, ToolStripMenuItem)
+        VoceMenu.Enabled = False
+        Try
+            If Not Directory.Exists(Gbl_PathArchivio) OrElse Not Directory.Exists(Gbl_PathMiniature) Then
+                Throw New IOException("Verificare i percorsi ARCHIVIO e MINIATURE nel file INI.")
+            End If
+            Dim Dropbox As String = ReadINIString(Path.Combine(Gbl_app_path, "My_foto.ini"), "ANDROID", "PATH_DROPBOX", "")
+            If String.IsNullOrWhiteSpace(Dropbox) OrElse Not Directory.Exists(Dropbox) Then
+                Throw New IOException("Configurare [ANDROID] PATH_DROPBOX nel file My_foto.ini.")
+            End If
+            Dim AnnoPubblicazione As Integer
+            Dim CopiaZip As Boolean
+            Using F As New Form_AllineaDatabase(0, True)
+                F.ShowDialog(Me)
+                If F.ModificheApplicate Then
+                    AggiornaDimensioneArchivio()
+                    CaricaElenco()
+                End If
+                If Not F.ProntoPerPubblicazione Then Return
+                AnnoPubblicazione = F.AnnoPubblicazione
+                CopiaZip = F.CopiaZipPubblicazione
+            End Using
+            Dim Tabella As DataTable = Nothing
+            If Not AggiornaZipLocali(AnnoPubblicazione, True, Tabella) Then Return
             If Not CopiaZip Then
                 If MessageBox.Show("Gli ZIP non saranno copiati da MY_foto. Sincronizzarli con SyncBackFree prima di utilizzare il nuovo database su Android." & Environment.NewLine & "Pubblicare database e versione?", "Pubblicazione Android", MessageBoxButtons.YesNo, MessageBoxIcon.Question) <> DialogResult.Yes Then Return
             End If
@@ -2058,23 +2069,39 @@ Public Class Form1
     End Sub
 
     Private Sub Button1_Click(sender As Object, e As EventArgs)
+        ScansionaLocale(0)
+    End Sub
+
+    Private Sub TrvCartelle_ScansioneAnno(sender As Object, e As TreeNodeMouseClickEventArgs) Handles TrvCartelle.NodeMouseClick
+        If e.Button <> MouseButtons.Right OrElse e.Node.Parent IsNot Nothing OrElse InModifica Then Return
+        If Not TypeOf e.Node.Tag Is Integer Then Return
+        Dim Anno As Integer = CInt(e.Node.Tag)
+        Dim Menu As New ContextMenuStrip()
+        Menu.Items.Add("Scansiona anno " & Anno.ToString(), Nothing, Sub() ScansionaLocale(Anno))
+        AddHandler Menu.Closed, Sub() Menu.Dispose()
+        Menu.Show(TrvCartelle, e.Location)
+    End Sub
+
+    Private Sub ScansionaLocale(Anno As Integer)
+        If InModifica Then Return
+        Dim Ambito As String = If(Anno = 0, "l'intero archivio fotografico", "l'anno " & Anno.ToString())
+        If MessageBox.Show("La scansione verrà effettuata su " & Ambito & ". Continuare?", "Conferma scansione", MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) <> DialogResult.Yes Then Return
         Try
-
-            Dim Totale As Integer
-
-            If String.IsNullOrWhiteSpace(Gbl_PathArchivio) Then
-                MessageBox.Show("Configurare il percorso ARCHIVIO nel file INI.")
-                Return
+            If Not Directory.Exists(Gbl_PathArchivio) OrElse Not Directory.Exists(Gbl_PathMiniature) Then Throw New IOException("Verificare i percorsi ARCHIVIO e MINIATURE nel file INI.")
+            Using F As New Form_AllineaDatabase(Anno, False, True)
+                F.ShowDialog(Me)
+                If F.ModificheApplicate Then
+                    AggiornaDimensioneArchivio()
+                    CaricaElenco()
+                End If
+                If Not F.ProntoPerPubblicazione Then Return
+            End Using
+            Dim Tabella As DataTable = Nothing
+            If AggiornaZipLocali(Anno, False, Tabella) Then
+                MessageBox.Show("Scansione locale completata. Nessuna pubblicazione effettuata.")
             End If
-
-            Totale = ScansionaArchivio(Gbl_PathArchivio, IO.Path.Combine(Gbl_app_path, "Scansione.csv"))
-
-            MessageBox.Show("Cartelle rilevate: " & Totale.ToString())
-
         Catch ex As Exception
-
             MessageBox.Show(ex.Message)
-
         End Try
     End Sub
 End Class
