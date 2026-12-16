@@ -23,6 +23,7 @@ Public Class Form_AllineaDatabase
     Public Property ModificheApplicate As Boolean
     Public Property ProntoPerPubblicazione As Boolean
     Private ReadOnly PerPubblicazione As Boolean
+    Private ReadOnly ScansioneLocale As Boolean
     Private ReadOnly CopiaZip As New CheckBox With {.Text = "Copia ZIP su Dropbox", .Checked = False}
     Public ReadOnly Property CopiaZipPubblicazione As Boolean
         Get
@@ -35,8 +36,9 @@ Public Class Form_AllineaDatabase
         End Get
     End Property
 
-    Public Sub New(AnnoIniziale As Integer, Optional Pubblicazione As Boolean = False)
+    Public Sub New(AnnoIniziale As Integer, Optional Pubblicazione As Boolean = False, Optional ScansioneFissa As Boolean = False)
         PerPubblicazione = Pubblicazione
+        ScansioneLocale = ScansioneFissa
         Archivio = Gbl_PathArchivio
         Text = "Allineamento database - anteprima"
         ClientSize = New Size(1000, 620)
@@ -97,6 +99,16 @@ Public Class Form_AllineaDatabase
             Anno.SelectedIndex = 0
         End If
         Stato.Text = "Anteprima in sola lettura. Nessuna modifica al database."
+        If ScansioneLocale Then
+            Text = "Scansione locale - anteprima"
+            Tutto.Checked = AnnoIniziale = 0
+            Singolo.Checked = AnnoIniziale <> 0
+            Tutto.Enabled = False
+            Singolo.Enabled = False
+            Anno.Enabled = False
+            SoloCell.Visible = False
+            AddHandler Shown, Sub() Avvia(Nothing, EventArgs.Empty)
+        End If
         If PerPubblicazione Then
             Text = "Pubblica aggiornamento Android - allineamento"
             Analizza.Text = "Pubblica"
@@ -162,7 +174,7 @@ Public Class Form_AllineaDatabase
             AnnoAnalizzato = AnnoScelto
             CellAnalizzato = Cell
             Applica.Enabled = Griglia.Rows.Count > 0
-            If PerPubblicazione AndAlso Griglia.Rows.Count = 0 Then ProntoPerPubblicazione = True
+            If (PerPubblicazione OrElse ScansioneLocale) AndAlso Griglia.Rows.Count = 0 Then ProntoPerPubblicazione = True
         Catch ex As Exception
             Griglia.Rows.Clear()
             Stato.Text = "Analisi non completata: " & ex.Message
@@ -170,12 +182,12 @@ Public Class Form_AllineaDatabase
             Occupato = False
             Analizza.Enabled = True
             Chiudi.Enabled = True
-            Tutto.Enabled = True
-            Singolo.Enabled = True
-            Anno.Enabled = Singolo.Checked
+            Tutto.Enabled = Not ScansioneLocale
+            Singolo.Enabled = Not ScansioneLocale
+            Anno.Enabled = Singolo.Checked AndAlso Not ScansioneLocale
             SoloCell.Enabled = Not PerPubblicazione
             CopiaZip.Enabled = PerPubblicazione AndAlso Singolo.Checked
-            If PerPubblicazione AndAlso ProntoPerPubblicazione Then Close()
+            If (PerPubblicazione OrElse ScansioneLocale) AndAlso ProntoPerPubblicazione Then Close()
         End Try
     End Sub
 
@@ -205,7 +217,7 @@ Public Class Form_AllineaDatabase
             Griglia.Rows.Clear()
             Stato.Text = "Allineamento completato. Record modificati: " & N.ToString()
             If Avvisi.Count > 0 Then MessageBox.Show("Database aggiornato. ZIP non eliminati:" & Environment.NewLine & String.Join(Environment.NewLine, Avvisi))
-            If PerPubblicazione AndAlso Avvisi.Count = 0 Then ProntoPerPubblicazione = True
+            If (PerPubblicazione OrElse ScansioneLocale) AndAlso Avvisi.Count = 0 Then ProntoPerPubblicazione = True
         Catch ex As Exception
             Stato.Text = "Allineamento non eseguito: " & ex.Message
         Finally
@@ -213,12 +225,12 @@ Public Class Form_AllineaDatabase
             Occupato = False
             Analizza.Enabled = True
             Chiudi.Enabled = True
-            Tutto.Enabled = True
-            Singolo.Enabled = True
-            Anno.Enabled = Singolo.Checked
+            Tutto.Enabled = Not ScansioneLocale
+            Singolo.Enabled = Not ScansioneLocale
+            Anno.Enabled = Singolo.Checked AndAlso Not ScansioneLocale
             SoloCell.Enabled = Not PerPubblicazione
             CopiaZip.Enabled = PerPubblicazione AndAlso Singolo.Checked
-            If PerPubblicazione AndAlso ProntoPerPubblicazione Then Close()
+            If (PerPubblicazione OrElse ScansioneLocale) AndAlso ProntoPerPubblicazione Then Close()
         End Try
     End Sub
 
