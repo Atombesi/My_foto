@@ -1834,7 +1834,7 @@ Public Class Form1
         SuggerimentiTag.Items.Clear()
         If Cerca.Length >= 2 Then
             For Each Coppia In DizionarioTag()
-                If Coppia.Key.Contains(Cerca, StringComparison.OrdinalIgnoreCase) AndAlso Not String.Equals(Coppia.Key, Cerca, StringComparison.OrdinalIgnoreCase) Then
+                If Coppia.Key.StartsWith(Cerca, StringComparison.OrdinalIgnoreCase) AndAlso Not String.Equals(Coppia.Key, Cerca, StringComparison.OrdinalIgnoreCase) Then
                     SuggerimentiTag.Items.Add(Coppia.Key)
                 End If
             Next
