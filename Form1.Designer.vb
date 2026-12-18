@@ -32,6 +32,7 @@ Partial Class Form1
         Advanced = New CheckBox()
         ResetFiltri = New Button()
         BtnEsploraFoto = New Button()
+        BtnEsportaFoto = New Button()
         NascondiCell = New CheckBox()
         SoloDaCatalogare = New CheckBox()
         SoloZipMancanti = New CheckBox()
@@ -173,6 +174,15 @@ Partial Class Form1
         BtnEsploraFoto.Text = "Esplora foto"
         BtnEsploraFoto.UseVisualStyleBackColor = True
         ' 
+        ' BtnEsportaFoto
+        '
+        BtnEsportaFoto.Location = New Point(1120, 29)
+        BtnEsportaFoto.Name = "BtnEsportaFoto"
+        BtnEsportaFoto.Size = New Size(70, 32)
+        BtnEsportaFoto.TabIndex = 10
+        BtnEsportaFoto.Text = "Esporta"
+        BtnEsportaFoto.UseVisualStyleBackColor = True
+        '
         ' NascondiCell
         ' 
         NascondiCell.Location = New Point(7, 6)
@@ -327,6 +337,7 @@ Partial Class Form1
         PnlFiltri.Controls.Add(Advanced)
         PnlFiltri.Controls.Add(ResetFiltri)
         PnlFiltri.Controls.Add(BtnEsploraFoto)
+        PnlFiltri.Controls.Add(BtnEsportaFoto)
         PnlFiltri.Controls.Add(Periodo)
         PnlFiltri.Controls.Add(Dal)
         PnlFiltri.Controls.Add(LAl)
@@ -652,6 +663,7 @@ Partial Class Form1
     Friend WithEvents Advanced As CheckBox
     Friend WithEvents ResetFiltri As Button
     Friend WithEvents BtnEsploraFoto As Button
+    Friend WithEvents BtnEsportaFoto As Button
     Friend WithEvents NascondiCell As CheckBox
     Friend WithEvents SoloDaCatalogare As CheckBox
     Friend WithEvents SoloZipMancanti As CheckBox
@@ -709,3 +721,4 @@ Partial Class Form1
     Friend WithEvents StatoDimensione As Label
 
 End Class
+
