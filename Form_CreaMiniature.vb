@@ -150,7 +150,9 @@ Public Class Form_CreaMiniature
             BtnStop.Text = "Chiudi"
             BtnStop.Enabled = True
             BtnLogFoto.Enabled = File.Exists(RegistroModifiche.PercorsoLogFoto)
-            If ChiudiAutomaticamente AndAlso Successo Then Close()
+            ' Durante la pubblicazione, passa direttamente alla conferma degli errori foto.
+            ' In caso di interruzione o errore bloccante, lascia il riepilogo consultabile.
+            If ChiudiAutomaticamente AndAlso (Successo OrElse CompletataConErroriFoto) Then Close()
         End Try
     End Sub
 

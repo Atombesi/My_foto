@@ -24,7 +24,7 @@ Friend Class Form_AggiornaArchivio
         Text = "Aggiorna e pubblica"
         AutoScaleDimensions = New SizeF(7.0F, 15.0F)
         AutoScaleMode = AutoScaleMode.Font
-        ClientSize = New Size(650, 337)
+        ClientSize = New Size(650, 352)
         StartPosition = FormStartPosition.CenterParent
         FormBorderStyle = FormBorderStyle.FixedDialog
         MaximizeBox = False
@@ -38,10 +38,10 @@ Friend Class Form_AggiornaArchivio
         CmbAnno.SetBounds(178, 95, 100, 25)
         OptTutto.SetBounds(14, 128, 620, 25)
         LblModalita.SetBounds(14, 167, 622, 47)
-        LblStato.SetBounds(14, 221, 622, 49)
-        Barra.SetBounds(14, 275, 622, 18)
-        BtnAvvia.SetBounds(337, 302, 194, 27)
-        BtnChiudi.SetBounds(538, 302, 98, 27)
+        LblStato.SetBounds(14, 221, 622, 64)
+        Barra.SetBounds(14, 290, 622, 18)
+        BtnAvvia.SetBounds(337, 317, 194, 27)
+        BtnChiudi.SetBounds(538, 317, 98, 27)
         Controls.AddRange(New Control() {OptModificate, OptCartella, LblCartella, OptAnno, CmbAnno, OptTutto,
                                          LblModalita, LblStato, Barra, BtnAvvia, BtnChiudi})
 
@@ -108,6 +108,53 @@ Friend Class Form_AggiornaArchivio
         Return New AmbitoAggiornamento(Tipo, A, CartellaSelezionata, RegistroModifiche.Carica(True))
     End Function
 
+    Private Function ConfermaPubblicazioneConErrori(FotoErrate As Integer, ZipNonRigenerati As Integer, MancantiDropbox As Integer) As Boolean
+        Dim Avviso As String = "Fotografie con errori: " & FotoErrate & Environment.NewLine &
+            "ZIP non rigenerati: " & ZipNonRigenerati & Environment.NewLine & Environment.NewLine &
+            "Gli ZIP precedenti, se presenti, saranno conservati." & Environment.NewLine &
+            "Le cartelle interessate rimarranno in attesa di aggiornamento."
+        If MancantiDropbox > 0 Then
+            Avviso &= Environment.NewLine & Environment.NewLine &
+                "ATTENZIONE: per " & MancantiDropbox & " cartelle non esiste uno ZIP su Dropbox. " &
+                "Le relative gallerie non saranno disponibili su Android."
+        End If
+        Avviso &= Environment.NewLine & Environment.NewLine &
+            "Pubblicare comunque il database completo e gli altri ZIP?"
+
+        Using F As New Form With {
+            .Text = "Fotografie con errori",
+            .AutoScaleDimensions = New SizeF(7.0F, 15.0F),
+            .AutoScaleMode = AutoScaleMode.Font,
+            .StartPosition = FormStartPosition.CenterParent,
+            .FormBorderStyle = FormBorderStyle.FixedDialog,
+            .MaximizeBox = False, .MinimizeBox = False,
+            .ShowInTaskbar = False,
+            .ClientSize = New Size(530, 220)
+        }
+            Dim Testo As New Label With {
+                .Text = Avviso, .AutoSize = True,
+                .MaximumSize = New Size(502, 0), .Location = New Point(14, 14)
+            }
+            F.Controls.Add(Testo)
+            F.PerformLayout()
+
+            Dim Y As Integer = Testo.Bottom + 18
+            Dim ApriLog As New Button With {.Text = "Apri log foto errate"}
+            Dim Pubblica As New Button With {.Text = "Pubblica comunque", .DialogResult = DialogResult.Yes}
+            Dim Annulla As New Button With {.Text = "Annulla", .DialogResult = DialogResult.Cancel}
+            ApriLog.SetBounds(14, Y, 160, 30)
+            Pubblica.SetBounds(262, Y, 150, 30)
+            Annulla.SetBounds(420, Y, 96, 30)
+            AddHandler ApriLog.Click, Sub() RegistroModifiche.ApriLogFoto(F)
+            F.Controls.AddRange(New Control() {ApriLog, Pubblica, Annulla})
+            F.ClientSize = New Size(530, Y + 44)
+            F.CancelButton = Annulla
+            F.AcceptButton = Annulla
+            F.ActiveControl = Annulla
+            Return F.ShowDialog(Me) = DialogResult.Yes
+        End Using
+    End Function
+
     Private Async Sub Avvia(sender As Object, e As EventArgs)
         If Occupato Then Return
         Try
@@ -145,6 +192,8 @@ Friend Class Form_AggiornaArchivio
             Dim ZipIgnorati As New HashSet(Of Long)
             Dim CartelleInAttesa As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase)
             If Rigenerati > 0 Then
+                Dim FotoErrate As Integer = 0
+                Dim Falliti As New HashSet(Of Long)
                 Using F As New Form_CreaMiniature(Piano.DaRigenerare, True, 0, True)
                     F.ShowDialog(Me)
                     If Not F.Completata Then
@@ -152,41 +201,31 @@ Friend Class Form_AggiornaArchivio
                             LblStato.Text = "Generazione interrotta o incompleta. Nessuna nuova versione pubblicata."
                             Return
                         End If
-
-                        Dim Falliti As HashSet(Of Long) = F.ZipConErroriFoto
-                        Dim MancantiDropbox As Integer = 0
-                        For Each ID As Long In Falliti
-                            If Not File.Exists(Path.Combine(Dropbox, "Miniature", MotoreAggiornamento.NomeZip(ID))) Then
-                                MancantiDropbox += 1
-                            End If
-                        Next
-                        Dim Avviso As String = "Fotografie con errori: " & F.FotoErrate & Environment.NewLine &
-                            "ZIP non rigenerati: " & Falliti.Count & Environment.NewLine & Environment.NewLine &
-                            "Gli ZIP precedenti, se presenti, saranno conservati." & Environment.NewLine &
-                            "Le cartelle interessate rimarranno in attesa di aggiornamento."
-                        If MancantiDropbox > 0 Then
-                            Avviso &= Environment.NewLine & Environment.NewLine &
-                                "ATTENZIONE: per " & MancantiDropbox & " cartelle non esiste uno ZIP su Dropbox. " &
-                                "Le relative gallerie non saranno disponibili su Android."
-                        End If
-                        Avviso &= Environment.NewLine & Environment.NewLine &
-                            "Dettagli nel file:" & Environment.NewLine & RegistroModifiche.PercorsoLogFoto &
-                            Environment.NewLine & Environment.NewLine &
-                            "Pubblicare comunque il database completo e gli altri ZIP?"
-                        If MessageBox.Show(Me, Avviso, "Fotografie con errori", MessageBoxButtons.YesNo,
-                            MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) <> DialogResult.Yes Then
-                            LblStato.Text = "Pubblicazione annullata. Gli ZIP già rigenerati localmente sono conservati."
-                            Return
-                        End If
-                        ZipIgnorati = Falliti
-                        For Each R As DataRow In Piano.DaRigenerare.Rows
-                            If ZipIgnorati.Contains(Convert.ToInt64(R("ID_ZIP"))) Then
-                                CartelleInAttesa.Add(AmbitoAggiornamento.Normalizza(R("FOLDER").ToString()))
-                            End If
-                        Next
-                        Rigenerati -= ZipIgnorati.Count
+                        FotoErrate = F.FotoErrate
+                        Falliti = F.ZipConErroriFoto
                     End If
                 End Using
+
+                If Falliti.Count > 0 Then
+                    Dim MancantiDropbox As Integer = 0
+                    For Each ID As Long In Falliti
+                        If Not File.Exists(Path.Combine(Dropbox, "Miniature", MotoreAggiornamento.NomeZip(ID))) Then
+                            MancantiDropbox += 1
+                        End If
+                    Next
+                    LblStato.Text = "In attesa di conferma: " & FotoErrate & " fotografie con errori."
+                    If Not ConfermaPubblicazioneConErrori(FotoErrate, Falliti.Count, MancantiDropbox) Then
+                        LblStato.Text = "Pubblicazione annullata. Gli ZIP già rigenerati localmente sono conservati."
+                        Return
+                    End If
+                    ZipIgnorati = Falliti
+                    For Each R As DataRow In Piano.DaRigenerare.Rows
+                        If ZipIgnorati.Contains(Convert.ToInt64(R("ID_ZIP"))) Then
+                            CartelleInAttesa.Add(AmbitoAggiornamento.Normalizza(R("FOLDER").ToString()))
+                        End If
+                    Next
+                    Rigenerati -= ZipIgnorati.Count
+                End If
             End If
             Await Task.Run(Sub() MotoreAggiornamento.VerificaRigenerati(Piano, Progresso, ZipIgnorati))
 
@@ -216,7 +255,7 @@ Friend Class Form_AggiornaArchivio
                 End If
                 If Copia.DifferentiFuoriAmbito.Count > 0 Then
                     Throw New IOException("ZIP locali differenti da Dropbox fuori dall'ambito scelto: " & Copia.DifferentiFuoriAmbito.Count &
-                        ". Sincronizzarli oppure aggiornare l'ambito interessato prima della pubblicazione completa." &
+                        ". Aggiornare le cartelle interessate prima della pubblicazione completa." &
                         Environment.NewLine & String.Join(Environment.NewLine, Copia.DifferentiFuoriAmbito.Take(8)))
                 End If
                 Copiati = Copia.DaCopiare.Count
@@ -231,15 +270,15 @@ Friend Class Form_AggiornaArchivio
             Dim Versione As String = Await Task.Run(Function() MotoreAggiornamento.PubblicaDatabase(Dropbox, UltimoEvento, Progresso, CartelleInAttesa))
             Barra.Style = ProgressBarStyle.Continuous
             Barra.Value = Barra.Maximum
-            LblStato.Text = "Pubblicazione locale completata. Versione: " & Versione & Environment.NewLine &
-                            "ZIP verificati: " & (Piano.Interessate.Rows.Count - ZipIgnorati.Count) & " | rigenerati: " & Rigenerati & " | copiati da MY_foto: " & Copiati
-            If ZipIgnorati.Count > 0 Then
-                LblStato.Text &= Environment.NewLine & "ZIP da riprovare: " & ZipIgnorati.Count
-            End If
-            MessageBox.Show(Me, LblStato.Text & Environment.NewLine & Environment.NewLine &
-                            "Attendere il completamento della sincronizzazione Dropbox prima di aggiornare Android.",
-                            If(ZipIgnorati.Count > 0, "Aggiornamento completato con avvisi", "Aggiornamento completato"),
-                            MessageBoxButtons.OK, If(ZipIgnorati.Count > 0, MessageBoxIcon.Warning, MessageBoxIcon.Information))
+            LblStato.Text = If(ZipIgnorati.Count > 0, "Pubblicazione completata con avvisi. Versione: ", "Pubblicazione locale completata. Versione: ") &
+                            Versione & Environment.NewLine &
+                            "ZIP verificati: " & (Piano.Interessate.Rows.Count - ZipIgnorati.Count) &
+                            " | rigenerati: " & Rigenerati & " | copiati: " & Copiati &
+                            If(ZipIgnorati.Count > 0, " | da riprovare: " & ZipIgnorati.Count, "") &
+                            Environment.NewLine &
+                            If(Ambito.Tipo = TipoAggiornamento.Tutto,
+                               "Attendere il caricamento online di Dropbox prima di aggiornare Android.",
+                               "Copia locale automatica conclusa. Attendere solo il caricamento online di Dropbox.")
         Catch ex As Exception
             LblStato.Text = "Aggiornamento non completato. Verificare il messaggio."
             MessageBox.Show(Me, ex.Message, "Aggiornamento", MessageBoxButtons.OK, MessageBoxIcon.Warning)
