@@ -46,7 +46,7 @@ Partial Public Class Form1
             End Using
             ' Anche una pubblicazione annullata può avere completato l'allineamento locale.
             AggiornaDimensioneArchivio()
-            CaricaElenco()
+            CaricaElenco(True)
         Catch ex As Exception
             MessageBox.Show(Me, ex.Message, "Aggiornamento Master")
         End Try

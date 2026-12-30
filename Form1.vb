@@ -126,7 +126,7 @@ Public Class Form1
         Return Totale
     End Function
 
-    Private Sub CaricaElenco()
+    Private Sub CaricaElenco(Optional MantieniPosizione As Boolean = False)
 
         AggiornaZipPresenti()
         Dim Tabella As DataTable = CaricaCartelle()
@@ -136,18 +136,23 @@ Public Class Form1
             Riga("ORDINE_CELL") = If(AppartieneRamoCell(Riga), 1, 0)
         Next
         ArchivioCompleto = Tabella
-        CaricaAnniFiltro()
+        CaricaAnniFiltro(MantieniPosizione)
 
-        DgvCartelle.AutoGenerateColumns = False
-        DgvCartelle.Columns.Clear()
+        AggiornaFiltri = True
+        Try
+            DgvCartelle.AutoGenerateColumns = False
+            DgvCartelle.Columns.Clear()
 
-        ColAnno = New DataGridViewTextBoxColumn With {.Name = "ColAnno", .HeaderText = "Anno", .DataPropertyName = "ANNO", .FillWeight = 15}
-        ColTitolo = New DataGridViewTextBoxColumn With {.Name = "ColTitolo", .HeaderText = "Titolo", .DataPropertyName = "TITOLO", .FillWeight = 60}
-        ColFoto = New DataGridViewTextBoxColumn With {.Name = "ColFoto", .HeaderText = "Foto", .DataPropertyName = "TOT_FOTO", .FillWeight = 15}
-        ColCatalogato = New DataGridViewTextBoxColumn With {.Name = "ColCatalogato", .HeaderText = "Cat.", .DataPropertyName = "CATALOGATO", .FillWeight = 10}
+            ColAnno = New DataGridViewTextBoxColumn With {.Name = "ColAnno", .HeaderText = "Anno", .DataPropertyName = "ANNO", .FillWeight = 15}
+            ColTitolo = New DataGridViewTextBoxColumn With {.Name = "ColTitolo", .HeaderText = "Titolo", .DataPropertyName = "TITOLO", .FillWeight = 60}
+            ColFoto = New DataGridViewTextBoxColumn With {.Name = "ColFoto", .HeaderText = "Foto", .DataPropertyName = "TOT_FOTO", .FillWeight = 15}
+            ColCatalogato = New DataGridViewTextBoxColumn With {.Name = "ColCatalogato", .HeaderText = "Cat.", .DataPropertyName = "CATALOGATO", .FillWeight = 10}
 
-        DgvCartelle.Columns.AddRange(ColAnno, ColTitolo, ColFoto, ColCatalogato)
-        ApplicaFiltri()
+            DgvCartelle.Columns.AddRange(ColAnno, ColTitolo, ColFoto, ColCatalogato)
+        Finally
+            AggiornaFiltri = False
+        End Try
+        ApplicaFiltri(MantieniPosizione, True)
     End Sub
 
     Private Sub InizializzaMenu()
@@ -269,11 +274,12 @@ Public Class Form1
         If InModifica Then Return
         Try
             Dim Anno As Integer = If(RigaCorrente Is Nothing, 0, Convert.ToInt32(RigaCorrente("ANNO")))
+            RegistroModifiche.Inizializza()
             Using F As New Form_AllineaDatabase(Anno)
                 F.ShowDialog(Me)
                 If F.ModificheApplicate Then
                     AggiornaDimensioneArchivio()
-                    CaricaElenco()
+                    CaricaElenco(True)
                 End If
             End Using
         Catch ex As Exception
@@ -355,6 +361,7 @@ Public Class Form1
             MessageBox.Show("Cartelle senza ID_ZIP: " & SenzaID & ". Allineare il database prima di continuare.")
             Return False
         End If
+        If Not Pubblicazione Then RegistroModifiche.RegistraZipDaRigenerare(DaGenerare)
         Dim Selezionati As DataTable = DaGenerare.Clone()
         If DaGenerare.Rows.Count > 0 Then
             Using F As New Form With {.Text = "Verifica ZIP locali", .ClientSize = New Size(920, 480), .MinimumSize = New Size(800, 350), .StartPosition = FormStartPosition.CenterParent}
@@ -407,8 +414,11 @@ Public Class Form1
                 Using F As New Form_CreaMiniature(Selezionati, True)
                     F.ShowDialog(Me)
                 End Using
-                AggiornaZipPresenti()
-                ApplicaFiltri(True)
+                ' La scansione locale ricarica il catalogo dal database al termine.
+                If Pubblicazione Then
+                    AggiornaZipPresenti()
+                    ApplicaFiltri(True)
+                End If
             End If
             Dim Residui As New List(Of String)
             For Each R As DataRow In DaGenerare.Rows
@@ -445,7 +455,7 @@ Public Class Form1
                 F.ShowDialog(Me)
                 If F.ModificheApplicate Then
                     AggiornaDimensioneArchivio()
-                    CaricaElenco()
+                    CaricaElenco(True)
                 End If
                 If Not F.ProntoPerPubblicazione Then Return
                 AnnoPubblicazione = F.AnnoPubblicazione
@@ -923,7 +933,9 @@ Public Class Form1
         TestoNote.Enabled = NoteFiltro.Checked
     End Sub
 
-    Private Sub CaricaAnniFiltro()
+    Private Sub CaricaAnniFiltro(Optional MantieniPosizione As Boolean = False)
+        Dim DalPrima As Object = Dal.SelectedItem
+        Dim AlPrima As Object = Al.SelectedItem
         AggiornaFiltri = True
         Try
             Dim Anni As New SortedSet(Of Integer)
@@ -939,6 +951,10 @@ Public Class Form1
             If Anni.Count > 0 Then
                 Dal.SelectedIndex = 0
                 Al.SelectedIndex = Al.Items.Count - 1
+                If MantieniPosizione Then
+                    If DalPrima IsNot Nothing AndAlso Dal.Items.Contains(DalPrima) Then Dal.SelectedItem = DalPrima
+                    If AlPrima IsNot Nothing AndAlso Al.Items.Contains(AlPrima) Then Al.SelectedItem = AlPrima
+                End If
             End If
         Finally
             AggiornaFiltri = False
@@ -990,7 +1006,7 @@ Public Class Form1
         ApplicaFiltri()
     End Sub
 
-    Private Sub ApplicaFiltri(Optional MantieniPosizione As Boolean = False)
+    Private Sub ApplicaFiltri(Optional MantieniPosizione As Boolean = False, Optional ForzaRicaricaFoto As Boolean = False)
         If AggiornaFiltri OrElse InModifica OrElse ArchivioCompleto Is Nothing Then Return
         Dim Espansi As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase)
         Dim IDSelezionato As Long = -1
@@ -1111,7 +1127,7 @@ Public Class Form1
         Finally
             AggiornaFiltri = False
         End Try
-        VisualizzaDettaglio(PrimaRiga)
+        VisualizzaDettaglio(PrimaRiga, ForzaRicaricaFoto)
     End Sub
 
     Private Sub ContaRisultati(Righe As List(Of DataRow))
@@ -1425,7 +1441,7 @@ Public Class Form1
         VisualizzaDettaglio(Riga)
     End Sub
 
-    Private Sub VisualizzaDettaglio(Riga As DataRow)
+    Private Sub VisualizzaDettaglio(Riga As DataRow, Optional ForzaRicaricaFoto As Boolean = False)
 
         RigaCorrente = Riga
         VerificaZipDettaglio(Riga)
@@ -1445,7 +1461,7 @@ Public Class Form1
 
         If Riga Is Nothing Then
             LblFolder.Text = ""
-            CaricaFotoOriginali("")
+            CaricaFotoOriginali("", ForzaRicaricaFoto)
             TxtTitolo.Clear()
             TxtTag.Clear()
             TxtNote.Clear()
@@ -1455,7 +1471,7 @@ Public Class Form1
         End If
 
         LblFolder.Text = Path.GetFullPath(Path.Combine(Gbl_PathArchivio, Riga("FOLDER").ToString()))
-        CaricaFotoOriginali(LblFolder.Text)
+        CaricaFotoOriginali(LblFolder.Text, ForzaRicaricaFoto)
         TxtTitolo.Text = Riga("TITOLO").ToString()
         TxtTag.Text = String.Join(";", SeparaTag(Riga("TAG").ToString()))
         TxtNote.Text = Riga("NOTE").ToString()
@@ -1502,8 +1518,8 @@ Public Class Form1
         End Try
     End Sub
 
-    Private Async Sub CaricaFotoOriginali(Percorso As String)
-        If Percorso = PercorsoFotoCorrente Then Return
+    Private Async Sub CaricaFotoOriginali(Percorso As String, Optional ForzaRicarica As Boolean = False)
+        If Not ForzaRicarica AndAlso Percorso = PercorsoFotoCorrente Then Return
         PercorsoFotoCorrente = Percorso
 
         If CaricamentoFoto IsNot Nothing Then CaricamentoFoto.Cancel()
@@ -1551,6 +1567,9 @@ Public Class Form1
                 LblFotoOriginali.Text = "Fotografie originali: " & Totale & "/" & Files.Length
             Next
 
+            Token.ThrowIfCancellationRequested()
+            If IsDisposed Then Return
+            LblFotoOriginali.Text = "Fotografie originali: " & Totale & "/" & Files.Length
             If NonLeggibili > 0 Then LblFotoOriginali.Text &= " (" & NonLeggibili & " senza anteprima)"
         Catch ex As OperationCanceledException
             ' Selezione cambiata.
@@ -2086,23 +2105,32 @@ Public Class Form1
         If InModifica Then Return
         Dim Ambito As String = If(Anno = 0, "l'intero archivio fotografico", "l'anno " & Anno.ToString())
         If MessageBox.Show("La scansione verrà effettuata su " & Ambito & ". Continuare?", "Conferma scansione", MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) <> DialogResult.Yes Then Return
+        Dim Ricarica As Boolean = False
+        Dim Completata As Boolean = False
         Try
             If Not Directory.Exists(Gbl_PathArchivio) OrElse Not Directory.Exists(Gbl_PathMiniature) Then Throw New IOException("Verificare i percorsi ARCHIVIO e MINIATURE nel file INI.")
+            RegistroModifiche.Inizializza()
             Using F As New Form_AllineaDatabase(Anno, False, True)
                 F.ShowDialog(Me)
-                If F.ModificheApplicate Then
-                    AggiornaDimensioneArchivio()
-                    CaricaElenco()
-                End If
+                Ricarica = F.ModificheApplicate OrElse F.ProntoPerPubblicazione
                 If Not F.ProntoPerPubblicazione Then Return
             End Using
             Dim Tabella As DataTable = Nothing
-            If AggiornaZipLocali(Anno, False, Tabella) Then
-                MessageBox.Show("Scansione locale completata. Nessuna pubblicazione effettuata.")
-            End If
+            Completata = AggiornaZipLocali(Anno, False, Tabella)
         Catch ex As Exception
             MessageBox.Show(ex.Message)
+        Finally
+            If Ricarica Then
+                Try
+                    AggiornaDimensioneArchivio()
+                    CaricaElenco(True)
+                Catch ex As Exception
+                    Completata = False
+                    MessageBox.Show(Me, "Impossibile ricaricare il catalogo: " & ex.Message)
+                End Try
+            End If
         End Try
+        If Completata Then MessageBox.Show("Scansione locale completata. Nessuna pubblicazione effettuata.")
     End Sub
 End Class
 

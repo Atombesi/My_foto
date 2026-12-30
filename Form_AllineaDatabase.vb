@@ -50,9 +50,9 @@ Public Class Form_AllineaDatabase
         Anno.SetBounds(300, 12, 90, 28)
         SoloCell.SetBounds(405, 12, 160, 28)
         Analizza.SetBounds(580, 10, 160, 32)
-        Stato.SetBounds(12, 52, 976, 45)
+        Stato.SetBounds(12, 52, 976, 60)
         Stato.Anchor = AnchorStyles.Top Or AnchorStyles.Left Or AnchorStyles.Right
-        Griglia.SetBounds(12, 105, 976, 455)
+        Griglia.SetBounds(12, 120, 976, 440)
         Griglia.Anchor = AnchorStyles.Top Or AnchorStyles.Bottom Or AnchorStyles.Left Or AnchorStyles.Right
         Griglia.ReadOnly = True
         Griglia.AllowUserToAddRows = False
@@ -102,6 +102,7 @@ Public Class Form_AllineaDatabase
         Stato.Text = "Anteprima in sola lettura. Nessuna modifica al database."
         If ScansioneLocale Then
             Text = "Scansione locale - anteprima"
+            Applica.Text = "Applica e continua"
             Tutto.Checked = AnnoIniziale = 0
             Singolo.Checked = AnnoIniziale <> 0
             Tutto.Enabled = False
@@ -158,6 +159,7 @@ Public Class Form_AllineaDatabase
         Applica.Enabled = False
         Griglia.Rows.Clear()
         Stato.Text = "Analisi in corso..."
+        Dim ApplicaSubito As Boolean = False
         Try
             Dim Esito As DataTable = Await Task.Run(Function() Confronta(AnnoScelto, Cell))
             Dim Contatori As New Dictionary(Of String, Integer)
@@ -170,14 +172,14 @@ Public Class Form_AllineaDatabase
                 Select Case Tipo
                     Case "Nuova", "Ripristinata"
                         Griglia.Rows(I).DefaultCellStyle.ForeColor = Color.ForestGreen
-                    Case "Non più presente", "Già assente"
+                    Case "Senza foto", "Non più presente", "Già assente"
                         Griglia.Rows(I).DefaultCellStyle.ForeColor = Color.Red
                     Case Else
                         Griglia.Rows(I).DefaultCellStyle.ForeColor = Color.DarkOrange
                 End Select
             Next
             Dim Riepilogo As New List(Of String)
-            For Each Tipo As String In {"Nuova", "Non più presente", "Modificata", "Ripristinata", "Invariata", "Già assente", "Tag anno mancante"}
+            For Each Tipo As String In {"Nuova", "Senza foto", "Non più presente", "Modificata", "Ripristinata", "Invariata", "Già assente", "Tag anno mancante"}
                 Dim N As Integer = 0
                 Contatori.TryGetValue(Tipo, N)
                 Riepilogo.Add(Tipo & ": " & N.ToString())
@@ -187,7 +189,17 @@ Public Class Form_AllineaDatabase
             AnnoAnalizzato = AnnoScelto
             CellAnalizzato = Cell
             Applica.Enabled = Griglia.Rows.Count > 0
-            If (PerPubblicazione OrElse ScansioneLocale) AndAlso Griglia.Rows.Count = 0 Then ProntoPerPubblicazione = True
+            If (PerPubblicazione OrElse ScansioneLocale) AndAlso Griglia.Rows.Count = 0 Then
+                ProntoPerPubblicazione = True
+            ElseIf ScansioneLocale AndAlso Griglia.Rows.Count > 0 Then
+                If ContieneRimozioni(Esito) Then
+                    Stato.Text = String.Join(" | ", Riepilogo) & Environment.NewLine &
+                        "Applica e continua: elimina le voci senza foto/assenti, i loro dati di catalogazione e gli ZIP locali. Gli originali non saranno toccati."
+                Else
+                    ' La scansione è già stata autorizzata; applica le variazioni non distruttive.
+                    ApplicaSubito = True
+                End If
+            End If
         Catch ex As Exception
             Griglia.Rows.Clear()
             Stato.Text = "Analisi non completata: " & ex.Message
@@ -202,7 +214,18 @@ Public Class Form_AllineaDatabase
             CopiaZip.Enabled = PerPubblicazione AndAlso Singolo.Checked
             If (PerPubblicazione OrElse ScansioneLocale) AndAlso ProntoPerPubblicazione Then Close()
         End Try
+        If ApplicaSubito Then ApplicaModifiche(Nothing, EventArgs.Empty)
     End Sub
+
+    Private Shared Function ContieneRimozioni(Dati As DataTable) As Boolean
+        For Each R As DataRow In Dati.Rows
+            Select Case R("Esito").ToString()
+                Case "Senza foto", "Non più presente", "Già assente"
+                    Return True
+            End Select
+        Next
+        Return False
+    End Function
 
     Private Sub Invalida(sender As Object, e As EventArgs)
         Anteprima = Nothing
@@ -213,7 +236,13 @@ Public Class Form_AllineaDatabase
 
     Private Async Sub ApplicaModifiche(sender As Object, e As EventArgs)
         If Occupato OrElse Anteprima Is Nothing Then Return
-        If MessageBox.Show("Applicare le differenze visualizzate? Le cartelle assenti, le relative miniature e gli ZIP associati saranno eliminati definitivamente.", "Conferma", MessageBoxButtons.YesNo, MessageBoxIcon.Question) <> DialogResult.Yes Then Return
+        If Not ScansioneLocale Then
+            Dim Conferma As String = "Applicare le differenze visualizzate?"
+            If ContieneRimozioni(Anteprima) Then
+                Conferma &= Environment.NewLine & "Le voci senza foto o assenti verranno rimosse dal database insieme alle immagini rappresentative e ai relativi ZIP locali. Gli originali non saranno toccati."
+            End If
+            If MessageBox.Show(Me, Conferma, "Conferma", MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) <> DialogResult.Yes Then Return
+        End If
         Occupato = True
         Applica.Enabled = False
         Analizza.Enabled = False
@@ -223,6 +252,7 @@ Public Class Form_AllineaDatabase
         Anno.Enabled = False
         SoloCell.Enabled = False
         CopiaZip.Enabled = False
+        Stato.Text = "Aggiornamento del database in corso..."
         Try
             Dim Avvisi As New List(Of String)
             Dim N As Integer = Await Task.Run(Function() SalvaDifferenze(Avvisi))
@@ -300,7 +330,7 @@ Public Class Form_AllineaDatabase
                                 Q.Parameters.AddWithValue("@foto", Integer.Parse(R("Dopo").ToString()))
                                 Q.Parameters.AddWithValue("@origine", Origine)
                                 Q.Parameters.AddWithValue("@zip", UltimoZip)
-                            Case "Non più presente", "Già assente"
+                            Case "Senza foto", "Non più presente", "Già assente"
                                 Q.Parameters.AddWithValue("@prima", Integer.Parse(R("Prima").ToString()))
                                 Q.Parameters.AddWithValue("@presente", If(Tipo = "Già assente", 0, 1))
                                 Dim Condizione As String = " WHERE FOLDER=@folder AND COALESCE(PRESENTE,1)=@presente AND COALESCE(TOT_FOTO,0)=@prima"
@@ -376,7 +406,7 @@ Public Class Form_AllineaDatabase
                 End If
                 MotoreAggiornamento.VerificaDirectorySenzaLink(P)
                 Dim Foto As Integer = Form1.ElencoFotoOriginali(P).Length
-                If Foto > 0 Then Disco.Add(Path.GetRelativePath(Archivio, P), Foto)
+                Disco.Add(Path.GetRelativePath(Archivio, P), Foto)
             Next
         Else
             Dim Anni As New List(Of String)
@@ -418,14 +448,20 @@ Public Class Form_AllineaDatabase
             Dim Presente As Boolean = R.IsNull("PRESENTE") OrElse Convert.ToInt32(R("PRESENTE")) <> 0
             Dim Dopo As Integer
             If Disco.TryGetValue(AmbitoAggiornamento.Normalizza(Folder), Dopo) Then
-                Esito.Rows.Add(If(Not Presente, "Ripristinata", If(Prima <> Dopo, "Modificata", If((";" & R("TAG").ToString() & ";").Contains(";" & R("ANNO").ToString() & ";"), "Invariata", "Tag anno mancante"))), Folder, Prima.ToString(), Dopo.ToString())
+                If Dopo = 0 Then
+                    ' La directory esiste, ma non contiene più foto dirette.
+                    Esito.Rows.Add(If(Presente, "Senza foto", "Già assente"), Folder, Prima.ToString(), "0")
+                Else
+                    Esito.Rows.Add(If(Not Presente, "Ripristinata", If(Prima <> Dopo, "Modificata", If((";" & R("TAG").ToString() & ";").Contains(";" & R("ANNO").ToString() & ";"), "Invariata", "Tag anno mancante"))), Folder, Prima.ToString(), Dopo.ToString())
+                End If
                 Disco.Remove(AmbitoAggiornamento.Normalizza(Folder))
             Else
                 Esito.Rows.Add(If(Presente, "Non più presente", "Già assente"), Folder, Prima.ToString(), "")
             End If
         Next
         For Each Coppia In Disco
-            Esito.Rows.Add("Nuova", Coppia.Key, "", Coppia.Value.ToString())
+            ' Un ramo senza foto dirette non ha un record fotografico proprio.
+            If Coppia.Value > 0 Then Esito.Rows.Add("Nuova", Coppia.Key, "", Coppia.Value.ToString())
         Next
         Return Esito
     End Function
@@ -433,7 +469,7 @@ Public Class Form_AllineaDatabase
     Private Sub Scansiona(Cartella As String, Disco As Dictionary(Of String, Integer))
         If (File.GetAttributes(Cartella) And FileAttributes.ReparsePoint) <> 0 Then Throw New IOException("Collegamento non scansionato: " & Cartella)
         Dim N As Integer = Form1.ElencoFotoOriginali(Cartella).Length
-        If N > 0 Then Disco.Add(Path.GetRelativePath(Archivio, Cartella), N)
+        Disco.Add(Path.GetRelativePath(Archivio, Cartella), N)
         For Each Sotto As String In Directory.GetDirectories(Cartella)
             Scansiona(Sotto, Disco)
         Next
