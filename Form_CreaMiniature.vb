@@ -25,9 +25,18 @@ Public Class Form_CreaMiniature
     Private Attivo As Boolean = True
 
     Private ReadOnly Forza As Boolean
+    Private ReadOnly ChiudiAutomaticamente As Boolean
+    Private Successo As Boolean
 
-    Public Sub New(Tabella As DataTable, Optional Rigenera As Boolean = False, Optional DimensioneTemporanea As Integer = 0)
+    Friend ReadOnly Property Completata As Boolean
+        Get
+            Return Successo
+        End Get
+    End Property
+
+    Public Sub New(Tabella As DataTable, Optional Rigenera As Boolean = False, Optional DimensioneTemporanea As Integer = 0, Optional ChiudiAlTermine As Boolean = False)
         Forza = Rigenera
+        ChiudiAutomaticamente = ChiudiAlTermine
         Dati = Tabella.Copy()
         Destinazione = Path.GetFullPath(Gbl_PathMiniature)
         Archivio = Path.GetFullPath(Gbl_PathArchivio)
@@ -112,8 +121,10 @@ Public Class Form_CreaMiniature
             MostraErrore(ex.GetType().FullName & ": " & ex.Message)
         Finally
             Attivo = False
+            RegistroModifiche.AggiornaFileLog()
             BtnStop.Text = "Chiudi"
             BtnStop.Enabled = True
+            If ChiudiAutomaticamente AndAlso Successo Then Close()
         End Try
     End Sub
 
@@ -213,6 +224,7 @@ Public Class Form_CreaMiniature
                         Token.ThrowIfCancellationRequested()
                         If Forza AndAlso Errori > ErroriPrima Then Throw New IOException("Rigenerazione incompleta: ZIP precedente conservato.")
                         File.Move(Temporaneo, ZipFile, Forza)
+                        RegistroModifiche.RegistraZip(R("FOLDER").ToString(), Convert.ToInt64(R("ID_ZIP")))
                         Bytes += New FileInfo(ZipFile).Length
                     End If
                 Catch ex As OperationCanceledException
@@ -228,6 +240,7 @@ Public Class Form_CreaMiniature
                 Progresso.Report(New Avanzamento With {.Titolo = Titolo, .Cartelle = Elaborate, .Foto = Fotografie, .Errori = Errori, .Saltate = Saltate, .Bytes = Bytes, .Tempo = Crono.Elapsed})
             Next
         End Using
+        Successo = (Errori = 0)
         Return $"Operazione terminata. Cartelle: {Elaborate}, già presenti: {Saltate}, errori: {Errori}."
     End Function
 
@@ -254,3 +267,4 @@ Public Class Form_CreaMiniature
         End Using
     End Function
 End Class
+

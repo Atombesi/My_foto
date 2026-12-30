@@ -64,6 +64,8 @@ Module Codice
                             Environment.NewLine & FileINI)
         End If
 
+        If File.Exists(Gbl_PathDatabase) Then RegistroModifiche.Inizializza()
+
     End Sub
     Private Function LeggiInteroINI(FileINI As String, Sezione As String, Chiave As String, DefaultValue As Integer, Minimo As Integer, Massimo As Integer) As Integer
         Dim Valore As Integer
@@ -203,6 +205,7 @@ Module Codice
                     Next
                 End If
                 Transazione.Commit()
+                RegistroModifiche.AggiornaFileLog()
                 Return Ordine
             End Using
         End Using
@@ -397,3 +400,4 @@ Module Codice
     End Function
 
 End Module
+

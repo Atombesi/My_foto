@@ -351,12 +351,12 @@ Public Class Form1
                 Attesa.ShowDialog(Me)
                 If Errore IsNot Nothing Then Throw Errore
             End Using
-            If SenzaID > 0 Then
-                MessageBox.Show("Cartelle senza ID_ZIP: " & SenzaID & ". Allineare il database prima di continuare.")
-                Return False
-            End IfEnd If
-            Dim Selezionati As DataTable = DaGenerare.Clone()
-            If DaGenerare.Rows.Count > 0 Then
+        If SenzaID > 0 Then
+            MessageBox.Show("Cartelle senza ID_ZIP: " & SenzaID & ". Allineare il database prima di continuare.")
+            Return False
+        End If
+        Dim Selezionati As DataTable = DaGenerare.Clone()
+        If DaGenerare.Rows.Count > 0 Then
             Using F As New Form With {.Text = "Verifica ZIP locali", .ClientSize = New Size(920, 480), .MinimumSize = New Size(800, 350), .StartPosition = FormStartPosition.CenterParent}
                 Dim Riepilogo As New Label With {.Text = "ZIP mancanti: " & Mancanti & "   |   ZIP da rigenerare: " & Obsoleti, .Dock = DockStyle.Top, .Height = 32}
                 Dim Griglia As New DataGridView With {.Dock = DockStyle.Fill, .AllowUserToAddRows = False, .AllowUserToDeleteRows = False, .RowHeadersVisible = False, .AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill}
@@ -2105,3 +2105,4 @@ Public Class Form1
         End Try
     End Sub
 End Class
+

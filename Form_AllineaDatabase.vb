@@ -15,6 +15,7 @@ Public Class Form_AllineaDatabase
     Private ReadOnly Griglia As New DataGridView()
     Private ReadOnly Chiudi As New Button With {.Text = "Chiudi"}
     Private ReadOnly Archivio As String
+    Private ReadOnly AmbitoFisso As AmbitoAggiornamento
     Private Occupato As Boolean
     Private ReadOnly Applica As New Button With {.Text = "Applica modifiche", .Enabled = False}
     Private Anteprima As DataTable
@@ -124,6 +125,17 @@ Public Class Form_AllineaDatabase
         End If
     End Sub
 
+    Friend Sub New(Ambito As AmbitoAggiornamento)
+        Me.New(If(Ambito.Tipo = TipoAggiornamento.Anno, Ambito.Anno, 0), False, True)
+        AmbitoFisso = Ambito
+        Text = "Aggiornamento - " & Ambito.Descrizione
+        Tutto.Visible = False
+        Singolo.Visible = False
+        Anno.Visible = False
+        SoloCell.Visible = False
+        Analizza.Text = "Ripeti analisi"
+    End Sub
+
     Protected Overrides Sub OnFormClosing(e As FormClosingEventArgs)
         If Occupato Then e.Cancel = True
         MyBase.OnFormClosing(e)
@@ -142,6 +154,7 @@ Public Class Form_AllineaDatabase
         SoloCell.Enabled = False
         CopiaZip.Enabled = False
         Anteprima = Nothing
+        ProntoPerPubblicazione = False
         Applica.Enabled = False
         Griglia.Rows.Clear()
         Stato.Text = "Analisi in corso..."
@@ -267,10 +280,7 @@ Public Class Form_AllineaDatabase
                     UltimoZip = Convert.ToInt64(Q.ExecuteScalar())
                 End Using
                 If Not Directory.Exists(Gbl_PathMiniature) Then Throw New DirectoryNotFoundException("Cartella ZIP non accessibile: " & Gbl_PathMiniature)
-                For Each Nome As String In Directory.EnumerateFiles(Gbl_PathMiniature, "*.zip")
-                    Dim ID As Long
-                    If Long.TryParse(Path.GetFileNameWithoutExtension(Nome), ID) Then UltimoZip = Math.Max(UltimoZip, ID)
-                Next
+                UltimoZip = MotoreAggiornamento.MassimoIDZip(C, T, UltimoZip)
                 For Each R As DataRow In Attuale.Rows
                     Dim Tipo As String = R("Esito").ToString()
                     If Tipo = "Invariata" Then Continue For
@@ -337,47 +347,79 @@ Public Class Form_AllineaDatabase
                 Avvisi.Add(Nome & " | " & ex.Message)
             End Try
         Next
+        RegistroModifiche.AggiornaFileLog()
         Return N
     End Function
 
     Private Function Confronta(AnnoScelto As Integer, Cell As Boolean) As DataTable
         If Not Directory.Exists(Archivio) Then Throw New DirectoryNotFoundException(Archivio)
         Dim Disco As New Dictionary(Of String, Integer)(StringComparer.OrdinalIgnoreCase)
-        Dim Anni As New List(Of String)
-        If AnnoScelto <> 0 Then
-            Dim Radice As String = Path.Combine(Archivio, AnnoScelto.ToString("0000"))
+        If AmbitoFisso IsNot Nothing AndAlso AmbitoFisso.Tipo = TipoAggiornamento.Cartella Then
+            Dim Radice As String = AmbitoAggiornamento.PercorsoOriginale(Archivio, AmbitoFisso.Cartella)
             If Not Directory.Exists(Radice) Then Throw New DirectoryNotFoundException(Radice)
-            Anni.Add(Radice)
+            MotoreAggiornamento.VerificaDirectorySenzaLink(Radice)
+            Scansiona(Radice, Disco)
+        ElseIf AmbitoFisso IsNot Nothing AndAlso AmbitoFisso.Tipo = TipoAggiornamento.Modificate Then
+            For Each Folder As String In AmbitoFisso.Pendenti
+                Dim P As String = AmbitoAggiornamento.PercorsoOriginale(Archivio, Folder)
+                ' Le cartelle assenti saranno mostrate nell'anteprima.
+                Dim Attributi As FileAttributes
+                Try
+                    Attributi = File.GetAttributes(P)
+                Catch ex As FileNotFoundException
+                    Continue For
+                Catch ex As DirectoryNotFoundException
+                    Continue For
+                End Try
+                If (Attributi And FileAttributes.Directory) = 0 OrElse (Attributi And FileAttributes.ReparsePoint) <> 0 Then
+                    Throw New IOException("Cartella non scansionabile: " & P)
+                End If
+                MotoreAggiornamento.VerificaDirectorySenzaLink(P)
+                Dim Foto As Integer = Form1.ElencoFotoOriginali(P).Length
+                If Foto > 0 Then Disco.Add(Path.GetRelativePath(Archivio, P), Foto)
+            Next
         Else
-            For Each Radice As String In Directory.GetDirectories(Archivio)
-                Dim A As Integer
-                Dim Nome As String = Path.GetFileName(Radice)
-                If Nome.Length = 4 AndAlso Integer.TryParse(Nome, A) AndAlso A >= 1000 AndAlso A <= 9999 Then Anni.Add(Radice)
+            Dim Anni As New List(Of String)
+            If AnnoScelto <> 0 Then
+                Dim Radice As String = Path.Combine(Archivio, AnnoScelto.ToString("0000"))
+                If Not Directory.Exists(Radice) Then Throw New DirectoryNotFoundException(Radice)
+                Anni.Add(Radice)
+            Else
+                For Each Radice As String In Directory.GetDirectories(Archivio)
+                    Dim A As Integer
+                    Dim Nome As String = Path.GetFileName(Radice)
+                    If Nome.Length = 4 AndAlso Integer.TryParse(Nome, A) AndAlso A >= 1000 AndAlso A <= 9999 Then Anni.Add(Radice)
+                Next
+            End If
+            For Each Radice As String In Anni
+                If Cell Then
+                    Dim Ramo As String = Path.Combine(Radice, "CELL")
+                    If Directory.Exists(Ramo) Then Scansiona(Ramo, Disco)
+                Else
+                    Scansiona(Radice, Disco)
+                End If
             Next
         End If
-        For Each Radice As String In Anni
-            If Cell Then
-                Dim Ramo As String = Path.Combine(Radice, "CELL")
-                If Directory.Exists(Ramo) Then Scansiona(Ramo, Disco)
-            Else
-                Scansiona(Radice, Disco)
-            End If
-        Next
         Dim Esito As New DataTable()
         For Each Nome As String In {"Esito", "Folder", "Prima", "Dopo"}
             Esito.Columns.Add(Nome, GetType(String))
         Next
         For Each R As DataRow In CaricaCartelle().Rows
-            If AnnoScelto <> 0 AndAlso Convert.ToInt32(R("ANNO")) <> AnnoScelto Then Continue For
             Dim Folder As String = R("FOLDER").ToString()
-            Dim Parti As String() = Folder.Split(New Char() {"\"c, "/"c}, StringSplitOptions.RemoveEmptyEntries)
-            If Cell AndAlso (Parti.Length < 2 OrElse Not String.Equals(Parti(1), "CELL", StringComparison.OrdinalIgnoreCase)) Then Continue For
+            Dim A As Integer = Convert.ToInt32(R("ANNO"))
+            If AmbitoFisso IsNot Nothing Then
+                If Not AmbitoFisso.Comprende(Folder, A) Then Continue For
+            Else
+                If AnnoScelto <> 0 AndAlso A <> AnnoScelto Then Continue For
+                Dim Parti As String() = Folder.Split(New Char() {"\"c, "/"c}, StringSplitOptions.RemoveEmptyEntries)
+                If Cell AndAlso (Parti.Length < 2 OrElse Not String.Equals(Parti(1), "CELL", StringComparison.OrdinalIgnoreCase)) Then Continue For
+            End If
             Dim Prima As Integer = If(R.IsNull("TOT_FOTO"), 0, Convert.ToInt32(R("TOT_FOTO")))
             Dim Presente As Boolean = R.IsNull("PRESENTE") OrElse Convert.ToInt32(R("PRESENTE")) <> 0
             Dim Dopo As Integer
-            If Disco.TryGetValue(Folder, Dopo) Then
+            If Disco.TryGetValue(AmbitoAggiornamento.Normalizza(Folder), Dopo) Then
                 Esito.Rows.Add(If(Not Presente, "Ripristinata", If(Prima <> Dopo, "Modificata", If((";" & R("TAG").ToString() & ";").Contains(";" & R("ANNO").ToString() & ";"), "Invariata", "Tag anno mancante"))), Folder, Prima.ToString(), Dopo.ToString())
-                Disco.Remove(Folder)
+                Disco.Remove(AmbitoAggiornamento.Normalizza(Folder))
             Else
                 Esito.Rows.Add(If(Presente, "Non più presente", "Già assente"), Folder, Prima.ToString(), "")
             End If
@@ -397,3 +439,4 @@ Public Class Form_AllineaDatabase
         Next
     End Sub
 End Class
+
