@@ -178,11 +178,13 @@ Friend Module MotoreAggiornamento
         Return Piano
     End Function
 
-    Friend Sub VerificaRigenerati(Piano As PianoZip, Progresso As IProgress(Of String))
+    Friend Sub VerificaRigenerati(Piano As PianoZip, Progresso As IProgress(Of String), ZipIgnorati As HashSet(Of Long))
         Dim N As Integer = 0
         For Each R As DataRow In Piano.Interessate.Rows
             N += 1
-            If VerificaZip(R) <> 0 Then Throw New IOException("ZIP non aggiornato: " & R("FOLDER").ToString())
+            If Not ZipIgnorati.Contains(Convert.ToInt64(R("ID_ZIP"))) Then
+                If VerificaZip(R) <> 0 Then Throw New IOException("ZIP non aggiornato: " & R("FOLDER").ToString())
+            End If
             If N Mod 10 = 0 OrElse N = Piano.Interessate.Rows.Count Then Progresso.Report("Controllo finale ZIP: " & N & "/" & Piano.Interessate.Rows.Count)
         Next
     End Sub
@@ -203,7 +205,7 @@ Friend Module MotoreAggiornamento
         Return HashUno.SequenceEqual(HashDue)
     End Function
 
-    Friend Function PreparaCopia(Piano As PianoZip, Dropbox As String, Progresso As IProgress(Of String)) As PianoCopia
+    Friend Function PreparaCopia(Piano As PianoZip, Dropbox As String, Progresso As IProgress(Of String), ZipIgnorati As HashSet(Of Long)) As PianoCopia
         Dim Risultato As New PianoCopia
         Dim IDs As New HashSet(Of Long)
         For Each R As DataRow In Piano.Interessate.Rows
@@ -213,6 +215,8 @@ Friend Module MotoreAggiornamento
         For Each R As DataRow In Piano.Tutte.Rows
             N += 1
             Dim ID As Long = Convert.ToInt64(R("ID_ZIP"))
+            ' Solo gli ZIP con errori di fotografia esplicitamente autorizzati sono esclusi.
+            If ZipIgnorati.Contains(ID) Then Continue For
             Dim Nome As String = NomeZip(ID)
             Dim A As String = Path.Combine(Gbl_PathMiniature, Nome)
             Dim B As String = Path.Combine(Dropbox, "Miniature", Nome)
@@ -254,7 +258,7 @@ Friend Module MotoreAggiornamento
         Next
     End Sub
 
-    Friend Function PubblicaDatabase(Dropbox As String, UltimoEvento As Long, Progresso As IProgress(Of String)) As String
+    Friend Function PubblicaDatabase(Dropbox As String, UltimoEvento As Long, Progresso As IProgress(Of String), CartelleInAttesa As HashSet(Of String)) As String
         Dim DbDest As String = Path.Combine(Dropbox, "MY_foto.db")
         Dim Manifest As String = Path.Combine(Dropbox, "My_foto_update.txt")
         Dim Suffisso As String = "." & Guid.NewGuid().ToString("N") & ".tmp"
@@ -297,7 +301,7 @@ Friend Module MotoreAggiornamento
             Progresso.Report("Pubblicazione database e versione...")
             File.Move(DbTemp, DbDest, True)
             File.Move(TxtTemp, Manifest, True)
-            RegistroModifiche.SegnaPubblicate(UltimoEvento, Versione)
+            RegistroModifiche.SegnaPubblicate(UltimoEvento, Versione, CartelleInAttesa)
             Return Versione
         Finally
             If File.Exists(DbTemp) Then File.Delete(DbTemp)
@@ -305,3 +309,4 @@ Friend Module MotoreAggiornamento
         End Try
     End Function
 End Module
+

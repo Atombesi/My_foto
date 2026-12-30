@@ -16,6 +16,7 @@ Public Class Form_CreaMiniature
     Private ReadOnly BtnStop As New Button()
     Private ReadOnly LogErrori As New TextBox()
     Private ReadOnly BtnCopiaLog As New Button()
+    Private ReadOnly BtnLogFoto As New Button With {.Text = "Apri log foto errate", .Enabled = False}
     Private ReadOnly Annullamento As New CancellationTokenSource()
     Private ReadOnly Dati As DataTable
     Private ReadOnly Destinazione As String
@@ -27,6 +28,28 @@ Public Class Form_CreaMiniature
     Private ReadOnly Forza As Boolean
     Private ReadOnly ChiudiAutomaticamente As Boolean
     Private Successo As Boolean
+    Private Terminata As Boolean
+    Private NumeroFotoErrate As Integer
+    Private ErroriNonFoto As Integer
+    Private ReadOnly ZipNonAggiornati As New HashSet(Of Long)
+
+    Friend ReadOnly Property CompletataConErroriFoto As Boolean
+        Get
+            Return Terminata AndAlso ErroriNonFoto = 0 AndAlso NumeroFotoErrate > 0 AndAlso ZipNonAggiornati.Count > 0
+        End Get
+    End Property
+
+    Friend ReadOnly Property FotoErrate As Integer
+        Get
+            Return NumeroFotoErrate
+        End Get
+    End Property
+
+    Friend ReadOnly Property ZipConErroriFoto As HashSet(Of Long)
+        Get
+            Return New HashSet(Of Long)(ZipNonAggiornati)
+        End Get
+    End Property
 
     Friend ReadOnly Property Completata As Boolean
         Get
@@ -62,13 +85,15 @@ Public Class Form_CreaMiniature
         LogErrori.WordWrap = False
         LogErrori.BackColor = Color.White
         LogErrori.ForeColor = Color.DarkRed
+        BtnLogFoto.SetBounds(15, 418, 160, 32)
+        AddHandler BtnLogFoto.Click, Sub() RegistroModifiche.ApriLogFoto(Me)
         BtnCopiaLog.SetBounds(545, 418, 140, 32)
         BtnCopiaLog.Text = "Copia log"
         AddHandler BtnCopiaLog.Click, Sub()
                                          If LogErrori.TextLength > 0 Then Clipboard.SetText(LogErrori.Text)
                                      End Sub
         BtnStop.SetBounds(695, 418, 140, 32)
-        Controls.AddRange(New Control() {TitoloLog, LogErrori, BtnCopiaLog})
+        Controls.AddRange(New Control() {TitoloLog, LogErrori, BtnCopiaLog, BtnLogFoto})
         BtnStop.Text = "Interrompi"
         Controls.AddRange(New Control() {Stato, BarraCartelle, BarraFoto, Dettaglio, BtnStop})
         AddHandler BtnStop.Click, AddressOf Interrompi
@@ -124,6 +149,7 @@ Public Class Form_CreaMiniature
             RegistroModifiche.AggiornaFileLog()
             BtnStop.Text = "Chiudi"
             BtnStop.Enabled = True
+            BtnLogFoto.Enabled = File.Exists(RegistroModifiche.PercorsoLogFoto)
             If ChiudiAutomaticamente AndAlso Successo Then Close()
         End Try
     End Sub
@@ -178,6 +204,7 @@ Public Class Form_CreaMiniature
                 Token.ThrowIfCancellationRequested()
                 Dim Titolo As String = R("ANNO").ToString() & " - " & R("TITOLO").ToString()
                 If R.IsNull("ID_ZIP") Then
+                    ErroriNonFoto += 1
                     Errori += 1
                     Elaborate += 1
                     RegistraErrore(Registro, Log, Titolo & " | ID_ZIP non associato.")
@@ -202,9 +229,13 @@ Public Class Form_CreaMiniature
                                     Dim DatiFoto As Byte() = Nothing
                                     Try
                                         DatiFoto = CreaJPEG(Nome, Codec)
+                                    Catch ex As OperationCanceledException
+                                        Throw
                                     Catch ex As Exception
                                         Errori += 1
+                                        NumeroFotoErrate += 1
                                         RegistraErrore(Registro, Log, Nome & Environment.NewLine & ex.GetType().FullName & ": " & ex.Message)
+                                        RegistroModifiche.RegistraErroreFoto(Nome, ex)
                                     End Try
                                     If DatiFoto IsNot Nothing Then
                                         ' Mantiene anche l'estensione originale per evitare omonimie.
@@ -222,14 +253,21 @@ Public Class Form_CreaMiniature
                             End Using
                         End Using
                         Token.ThrowIfCancellationRequested()
-                        If Forza AndAlso Errori > ErroriPrima Then Throw New IOException("Rigenerazione incompleta: ZIP precedente conservato.")
-                        File.Move(Temporaneo, ZipFile, Forza)
-                        RegistroModifiche.RegistraZip(R("FOLDER").ToString(), Convert.ToInt64(R("ID_ZIP")))
-                        Bytes += New FileInfo(ZipFile).Length
+                        If Forza AndAlso Errori > ErroriPrima Then
+                            ' Non sostituire un archivio esistente con una generazione incompleta.
+                            ZipNonAggiornati.Add(Convert.ToInt64(R("ID_ZIP")))
+                            RegistraErrore(Registro, Log, R("FOLDER").ToString() & " | " & ZipFile & Environment.NewLine &
+                                If(File.Exists(ZipFile), "Rigenerazione incompleta: ZIP precedente conservato.", "Rigenerazione incompleta: nessuno ZIP disponibile."))
+                        Else
+                            File.Move(Temporaneo, ZipFile, Forza)
+                            RegistroModifiche.RegistraZip(R("FOLDER").ToString(), Convert.ToInt64(R("ID_ZIP")))
+                            Bytes += New FileInfo(ZipFile).Length
+                        End If
                     End If
                 Catch ex As OperationCanceledException
                     Throw
                 Catch ex As Exception
+                    ErroriNonFoto += 1
                     Errori += 1
                     RegistraErrore(Registro, Log, R("FOLDER").ToString() & " | " & ZipFile & Environment.NewLine & ex.GetType().FullName & ": " & ex.Message)
                 Finally
@@ -240,8 +278,11 @@ Public Class Form_CreaMiniature
                 Progresso.Report(New Avanzamento With {.Titolo = Titolo, .Cartelle = Elaborate, .Foto = Fotografie, .Errori = Errori, .Saltate = Saltate, .Bytes = Bytes, .Tempo = Crono.Elapsed})
             Next
         End Using
+        Token.ThrowIfCancellationRequested()
+        Terminata = True
         Successo = (Errori = 0)
-        Return $"Operazione terminata. Cartelle: {Elaborate}, già presenti: {Saltate}, errori: {Errori}."
+        Return $"Operazione terminata. Cartelle: {Elaborate}, già presenti: {Saltate}, foto con errori: {NumeroFotoErrate}, altri errori: {ErroriNonFoto}." &
+            If(ZipNonAggiornati.Count > 0, Environment.NewLine & "ZIP non rigenerati: " & ZipNonAggiornati.Count, "")
     End Function
 
     Private Function CreaJPEG(Nome As String, Codec As ImageCodecInfo) As Byte()
@@ -267,4 +308,5 @@ Public Class Form_CreaMiniature
         End Using
     End Function
 End Class
+
 

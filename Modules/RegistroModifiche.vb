@@ -14,6 +14,42 @@ Friend Module RegistroModifiche
         End Get
     End Property
 
+    Friend ReadOnly Property PercorsoLogFoto As String
+        Get
+            Return Path.Combine(Path.GetDirectoryName(PercorsoLog), "Foto_non_leggibili.log")
+        End Get
+    End Property
+
+    Private ReadOnly BloccoLogFoto As New Object()
+
+    Friend Sub RegistraErroreFoto(Nome As String, Errore As Exception)
+        ' Registro cumulativo: ogni tentativo fallito lascia una riga consultabile.
+        Dim Riga As String = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") & vbTab &
+            Path.GetFullPath(Nome) & vbTab & Errore.GetType().FullName & ": " &
+            Errore.Message.Replace(vbCr, " ").Replace(vbLf, " ").Replace(vbTab, " ")
+        SyncLock BloccoLogFoto
+            Directory.CreateDirectory(Path.GetDirectoryName(PercorsoLogFoto))
+            Using W As New StreamWriter(PercorsoLogFoto, True, New UTF8Encoding(False))
+                If W.BaseStream.Length = 0 Then W.WriteLine("Data / ora" & vbTab & "Percorso completo fotografia" & vbTab & "Errore")
+                W.WriteLine(Riga)
+            End Using
+        End SyncLock
+    End Sub
+
+    Friend Sub ApriLogFoto(Owner As IWin32Window)
+        Try
+            If Not File.Exists(PercorsoLogFoto) Then
+                MessageBox.Show(Owner, "Non sono ancora stati registrati errori sulle fotografie.", "Log foto errate")
+                Return
+            End If
+            Dim Info As New System.Diagnostics.ProcessStartInfo("notepad.exe") With {.UseShellExecute = False}
+            Info.ArgumentList.Add(PercorsoLogFoto)
+            System.Diagnostics.Process.Start(Info)
+        Catch ex As Exception
+            MessageBox.Show(Owner, ex.Message, "Log foto errate")
+        End Try
+    End Sub
+
     Friend Function ConnessioneMaster(Optional SolaLettura As Boolean = False) As SqliteConnection
         Return New SqliteConnection(New SqliteConnectionStringBuilder With {
             .DataSource = Gbl_PathDatabase,
@@ -160,11 +196,21 @@ END;"
         End Using
     End Function
 
-    Friend Sub SegnaPubblicate(FinoA As Long, Versione As String)
+    Friend Sub SegnaPubblicate(FinoA As Long, Versione As String, Optional CartelleEscluse As HashSet(Of String) = Nothing)
         Using C = ConnessioneMaster()
             C.Open()
             Using Q = C.CreateCommand()
                 Q.CommandText = "UPDATE " & NomeTabella & " SET PUBBLICATA=@versione WHERE ID<=@id AND PUBBLICATA IS NULL"
+                If CartelleEscluse IsNot Nothing AndAlso CartelleEscluse.Count > 0 Then
+                    Dim Parametri As New List(Of String)
+                    For Each Folder As String In CartelleEscluse
+                        Dim P As String = "@esclusa" & Parametri.Count
+                        Parametri.Add(P)
+                        Q.Parameters.AddWithValue(P, AmbitoAggiornamento.Normalizza(Folder))
+                    Next
+                    Q.CommandText &= " AND RTRIM(REPLACE(FOLDER,'/','\'),'\') COLLATE NOCASE NOT IN (" &
+                                     String.Join(",", Parametri) & ")"
+                End If
                 Q.Parameters.AddWithValue("@versione", Versione)
                 Q.Parameters.AddWithValue("@id", FinoA)
                 Q.ExecuteNonQuery()
@@ -214,3 +260,4 @@ END;"
         End Using
     End Sub
 End Module
+
